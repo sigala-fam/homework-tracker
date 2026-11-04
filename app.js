@@ -182,10 +182,11 @@ function greetingLine() {
 function dueLabel(str) {
   if (!str) return { text: '', cls: '' };
   const d = daysUntil(str);
-  if (d <  0) return { text: 'Overdue!',            cls: 'overdue' };
-  if (d === 0) return { text: 'Due today',           cls: 'soon' };
-  if (d <= 2)  return { text: `Due ${prettyDate(str)}`, cls: 'soon' };
-  return { text: `Due ${prettyDate(str)}`, cls: '' };
+  // Colors: red = overdue, orange = due today, green = any later day.
+  // A finished task's date turns grey in CSS (.kanban-card.done .card-due).
+  if (d <  0) return { text: 'Overdue!',               cls: 'overdue' };
+  if (d === 0) return { text: 'Due today',              cls: 'today' };
+  return { text: `Due ${prettyDate(str)}`, cls: 'later' };
 }
 
 function fmtMins(m) {
@@ -1821,7 +1822,7 @@ function renderFloatingItems() {
             <input type="checkbox" class="card-checkbox" ${t.done ? 'checked' : ''}
                    style="--subject-color:${subj.color}" data-id="${t.id}" />
             <div class="card-body">
-              <div class="card-title">${escHtml(t.name)}</div>
+              <div class="card-title"><span class="card-title-text">${escHtml(t.name)}</span></div>
               ${t.due ? `<div class="card-meta"><span class="card-due ${due.cls}">${due.text}</span></div>` : ''}
             </div>
             <button class="card-delete" data-id="${t.id}" title="Delete">✕</button>
@@ -1879,7 +1880,7 @@ function renderFloatingItems() {
             <input type="checkbox" class="card-checkbox" ${task.done ? 'checked' : ''}
                    style="--subject-color:${subj.color}" data-id="${task.id}" />
             <div class="card-body">
-              <div class="card-title">${escHtml(task.name)}</div>
+              <div class="card-title"><span class="card-title-text">${escHtml(task.name)}</span></div>
               ${task.due ? `<div class="card-meta"><span class="card-due ${due.cls}">${due.text}</span></div>` : ''}
               ${task.notes ? `<div class="card-notes">${escHtml(task.notes)}</div>` : ''}
             </div>
@@ -1912,13 +1913,12 @@ function renderColumnTasks(colId) {
   }
 
   container.innerHTML = daySubs.map(subj => {
-    // Only show non-floated tasks for this subject
+    // Only show non-floated tasks for this subject. Finished tasks keep their
+    // spot (they just fade) — jumping to the bottom made it unclear whether
+    // the click worked.
     const subTasks = tasks
       .filter(t => t.subject === subj.id && !t.floated)
-      .sort((a, b) => {
-        if (a.done !== b.done) return a.done ? 1 : -1;
-        return (a.due||'').localeCompare(b.due||'');
-      });
+      .sort((a, b) => (a.due||'').localeCompare(b.due||''));
     const cards = subTasks.map(t => renderCard(t, subj)).join('');
     const addLabel = subTasks.length ? '+ Add task' : 'No tasks yet — click to add';
     return `
@@ -1995,16 +1995,17 @@ function showInlineAdd(subjId) {
       </select>
     </div>
     <div class="inline-add-extras">
-      <div class="inline-add-stars-row">
-        <span class="inline-add-stars-label">How hard?</span>
+      <div class="inline-add-stars-row" role="group" aria-label="How hard is it? (optional)">
+        <span class="inline-add-stars-label">Easy</span>
         <div class="inline-star-btns">
-          <button type="button" class="inline-star" data-val="1">★</button>
-          <button type="button" class="inline-star" data-val="2">★</button>
-          <button type="button" class="inline-star" data-val="3">★</button>
-          <button type="button" class="inline-star" data-val="4">★</button>
-          <button type="button" class="inline-star" data-val="5">★</button>
+          <button type="button" class="inline-star" data-val="1" aria-label="1 of 5 — Easy">★</button>
+          <button type="button" class="inline-star" data-val="2" aria-label="2 of 5 — Easy-ish">★</button>
+          <button type="button" class="inline-star" data-val="3" aria-label="3 of 5 — Medium">★</button>
+          <button type="button" class="inline-star" data-val="4" aria-label="4 of 5 — Hard">★</button>
+          <button type="button" class="inline-star" data-val="5" aria-label="5 of 5 — Very Hard">★</button>
         </div>
-        <span class="inline-star-hint">optional</span>
+        <span class="inline-add-stars-label">Hard</span>
+        <span class="inline-star-hint">(optional)</span>
       </div>
       <input class="inline-add-notes" type="text" placeholder="Notes (optional)…" autocomplete="off" />
       <div class="inline-add-actions">
@@ -2026,9 +2027,11 @@ function showInlineAdd(subjId) {
 
   starBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      difficulty = parseInt(btn.dataset.val);
-      starBtns.forEach(b => b.classList.toggle('active', parseInt(b.dataset.val) <= difficulty));
-      starHint.textContent = diffLabels[difficulty];
+      // Clicking the star that's already picked clears it (back to "optional")
+      const val = parseInt(btn.dataset.val);
+      difficulty = difficulty === val ? null : val;
+      starBtns.forEach(b => b.classList.toggle('active', difficulty && parseInt(b.dataset.val) <= difficulty));
+      starHint.textContent = difficulty ? diffLabels[difficulty] : '(optional)';
     });
     btn.addEventListener('mouseenter', () => {
       starBtns.forEach(b => b.classList.toggle('hover', parseInt(b.dataset.val) <= parseInt(btn.dataset.val)));
@@ -2159,7 +2162,7 @@ function renderCard(t, subj) {
       <div class="card-main-row">
         <input type="checkbox" class="card-checkbox" ${t.done?'checked':''} style="--subject-color:${subj.color}" data-id="${t.id}" />
         <div class="card-body">
-          <div class="card-title">${escHtml(t.name)}</div>
+          <div class="card-title"><span class="card-title-text">${escHtml(t.name)}</span></div>
           <div class="card-meta">
             ${t.due
               ? `<span class="card-due ${due.cls}" data-id="${t.id}" data-due="${t.due}" title="Click to change date">${due.text}</span>`
@@ -2238,9 +2241,23 @@ function handleCheck(id) {
     t.completedAt = null;
   }
   saveTasks(); renderBoard();
+  if (t.done) playDoneAnimation(id);
   if (activeView === 'plan') renderPlan();
   if (t.done) midnightNoticedTick();   // she looks up when you finish something
   midnightRelayout();                  // the card moved, so her map changed
+}
+
+// The board re-draws when a task is checked, so the freshly drawn card plays
+// the "finished" animation once: checkbox pops → line draws across → card fades.
+function playDoneAnimation(id) {
+  document.querySelectorAll(`.card-checkbox[data-id="${id}"]`).forEach(cb => {
+    const card = cb.closest('.kanban-card');
+    if (!card) return;
+    card.classList.add('just-done');
+    card.addEventListener('animationend', e => {
+      if (e.target === card) card.classList.remove('just-done');
+    });
+  });
 }
 
 function deleteTask(id) {
@@ -2416,6 +2433,47 @@ function priorityScore(task, subject) {
   return Math.round(0.60 * urgencyScore + 0.40 * weightScore);
 }
 
+// ── Spreading a task across days ──────────────────────────
+// How a task is planned: 'auto' (TaskNest spreads it out), 'once' (all on one
+// day) or 'custom' (the days the person picked). Old tasks have no planMode.
+function planModeOf(t) { return t.planMode === 'once' || t.planMode === 'custom' ? t.planMode : 'auto'; }
+
+// Biggest piece for one day, by difficulty: hard work goes in short sessions,
+// easy work can be done in longer ones. No stars counts as medium.
+function pieceSizeFor(t) {
+  if (t.difficulty >= 4) return 45;
+  if (t.difficulty && t.difficulty <= 2) return 90;
+  return 60;
+}
+
+// Split `total` minutes into `n` even pieces, rounded to 5 minutes.
+// Any leftover minutes go on the first pieces so nothing is lost.
+function evenPieces(total, n) {
+  const base   = Math.floor(total / n / 5) * 5;
+  const pieces = Array(n).fill(base);
+  let left = total - base * n;
+  for (let i = 0; left > 0; i = (i + 1) % n) {
+    const add = Math.min(5, left);
+    pieces[i] += add;
+    left -= add;
+  }
+  return pieces.filter(m => m > 0);
+}
+
+// The short "why" line shown under a task in the Daily Schedule.
+const PLAN_WHY = {
+  spread:        n => `Split into ${n} pieces with a break day between`,
+  backToBack:    () => 'Back-to-back days so it gets done in time',
+  weekend:       () => 'Uses the weekend because weekdays didn’t have room',
+  safety:        () => 'No room to keep a free day before it’s due',
+  dueDay:        () => 'Squeezed in on the day it’s due',
+  tight:         () => 'Not enough free time, so these days are extra full',
+  overdue:       () => 'Overdue, so it’s on the soonest days',
+  once:          () => 'All at once, like you picked',
+  custom:        () => 'On the days you picked',
+  pickedPartial: () => 'Some of your picked days have passed, so it’s on the ones left',
+};
+
 function priorityLabel(score) {
   if (score >= 80) return { emoji:'🔴', text:'Do First', cls:'priority-critical' };
   if (score >= 60) return { emoji:'🟠', text:'Do Next',  cls:'priority-high'     };
@@ -2554,18 +2612,21 @@ function buildDailySchedule() {
     };
   }
 
-  // Sort: soonest due first, then highest priority score
+  // Sort: soonest due first, then highest priority score. Tasks where the
+  // person chose "all at once" or their own days go first, so the automatic
+  // spread fills in around their choices.
   const scored = incomplete
     .map(t => ({ ...t, score: priorityScore(t, sMap[t.subject]), minsNeeded: t.estimatedMins || 60 }))
-    .sort((a, b) => a.due.localeCompare(b.due) || b.score - a.score);
+    .sort((a, b) => (planModeOf(b) !== 'auto') - (planModeOf(a) !== 'auto')
+                 || a.due.localeCompare(b.due) || b.score - a.score);
 
   const taskDayMap = {};
-  const assigned   = new Set();
 
   // Place part of a task on a given day. For tasks that fit in one day,
   // partCount is 1 (no "Part X of Y" label). For split tasks, each piece
-  // carries its own chunk minutes plus which part it is.
-  function placeChunk(ds, t, mins, partIndex, partCount) {
+  // carries its own chunk minutes plus which part it is. `why` is the reason
+  // code for the line under the task (see PLAN_WHY) — display only, not saved.
+  function placeChunk(ds, t, mins, partIndex, partCount, why) {
     if (!taskDayMap[ds]) taskDayMap[ds] = [];
     taskDayMap[ds].push({
       ...t,
@@ -2574,80 +2635,136 @@ function buildDailySchedule() {
       fullMins:      t.minsNeeded,
       partIndex,
       partCount,
+      why,
     });
     if (dayInfo[ds]) dayInfo[ds].scheduledMins += mins;
   }
+  function placeAll(days, pieces, t, why) {
+    days.forEach((ds, i) => placeChunk(ds, t, pieces[i], i + 1, pieces.length, why));
+  }
+
+  const addDays   = (ds, n) => { const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return fmtDate(d); };
+  const isWeekend = ds => { const g = new Date(ds + 'T00:00:00').getDay(); return g === 0 || g === 6; };
+  // Minutes still free on a day — inside the 75% buffer, or (last resort) all of it
+  const roomOn    = (ds, overBuffer) => dayInfo[ds]
+    ? (overBuffer ? dayInfo[ds].availMins : dayInfo[ds].bufferMins) - dayInfo[ds].scheduledMins
+    : 0;
+
+  // Put each piece on its own day, earliest first (so work starts soon).
+  // Returns the chosen days, or null if the pieces don't all fit.
+  function tryPlace(pieces, days, needGap) {
+    const chosen = [];
+    for (const ds of days) {
+      if (chosen.length === pieces.length) break;
+      if (needGap && chosen.length && ds <= addDays(chosen[chosen.length - 1], 1)) continue;
+      if (roomOn(ds) >= pieces[chosen.length]) chosen.push(ds);
+    }
+    return chosen.length === pieces.length ? chosen : null;
+  }
+
+  // Not enough room for the pieces anywhere: pack the time into the days in
+  // order (inside the buffer first, then past it), and if it STILL doesn't
+  // fit, share the rest evenly over those days so no single day gets buried.
+  function squeeze(total, days) {
+    const got = {};
+    let left = total;
+    for (const over of [false, true]) {
+      for (const ds of days) {
+        if (left <= 0) break;
+        const room = roomOn(ds, over) - (got[ds] || 0);
+        if (room < Math.min(MIN_CHUNK, left)) continue;
+        const take = Math.min(room, left);
+        got[ds] = (got[ds] || 0) + take;
+        left -= take;
+      }
+    }
+    if (left > 0) {
+      const spill = days.length ? days
+        : [dayInfo[todayStr]?.availMins > 0 ? todayStr : addDays(todayStr, 1)];
+      evenPieces(left, spill.length).forEach((m, i) => { got[spill[i]] = (got[spill[i]] || 0) + m; });
+    }
+    const out = Object.keys(got).sort();
+    return { days: out, pieces: out.map(ds => got[ds]) };
+  }
+
+  // Ideal first, then loosen one rule at a time — getting it done always wins:
+  // break day between pieces → back-to-back → weekends → the free day before
+  // it's due ("safety day") → the due day itself → past the buffer.
+  const LEVELS = [
+    { gap: true,  weekend: false, safety: false, dueDay: false },
+    { gap: false, weekend: false, safety: false, dueDay: false },
+    { gap: false, weekend: true,  safety: false, dueDay: false },
+    { gap: false, weekend: true,  safety: true,  dueDay: false },
+    { gap: false, weekend: true,  safety: true,  dueDay: true  },
+  ];
+
+  // Spread `pieces` of task t over the days from today → due date.
+  function spread(t, pieces, okWhy) {
+    const todayAvailMins = dayInfo[todayStr]?.availMins ?? 0;
+
+    // Overdue, or due today after today's work time is over: no rules to keep,
+    // just the soonest days in the next week.
+    if (t.due < todayStr || (t.due === todayStr && todayAvailMins === 0)) {
+      const days = [];
+      for (let i = 0; i <= 7; i++) { const ds = addDays(todayStr, i); if (roomOn(ds, true) > 0) days.push(ds); }
+      const placed = tryPlace(pieces, days, false);
+      if (placed) return placeAll(placed, pieces, t, 'overdue');
+      const sq = squeeze(pieces.reduce((s, m) => s + m, 0), days);
+      return placeAll(sq.days, sq.pieces, t, 'overdue');
+    }
+
+    const all = [];
+    for (let ds = todayStr; ds <= t.due; ds = addDays(ds, 1)) all.push(ds);
+    // Only a real safety day if there's at least one other day to work on
+    const safetyDay = addDays(t.due, -1) > todayStr ? addDays(t.due, -1) : null;
+
+    for (const lvl of LEVELS) {
+      const days = all.filter(ds =>
+        (lvl.dueDay  || ds !== t.due) &&
+        (lvl.safety  || ds !== safetyDay) &&
+        (lvl.weekend || !isWeekend(ds)));
+      const placed = tryPlace(pieces, days, lvl.gap);
+      if (!placed) continue;
+      // Say which rule had to give, the most important one first
+      let why = okWhy;
+      if (placed.includes(t.due))                                          why = 'dueDay';
+      else if (safetyDay && placed.includes(safetyDay))                    why = 'safety';
+      else if (placed.some(isWeekend) && all.some(ds => !isWeekend(ds)))   why = 'weekend';
+      else if (placed.some((ds, i) => i && ds === addDays(placed[i - 1], 1))) why = 'backToBack';
+      return placeAll(placed, pieces, t, why);
+    }
+
+    const sq = squeeze(pieces.reduce((s, m) => s + m, 0), all);
+    placeAll(sq.days, sq.pieces, t, 'tight');
+  }
 
   for (const t of scored) {
-    if (assigned.has(t.id)) continue;
+    const mode = planModeOf(t);
 
-    const todayAvailMins = dayInfo[todayStr]?.availMins ?? 0;
+    // "Choose my days": share the time evenly across the picked days that are
+    // still ahead. If they've all passed, TaskNest spreads it out instead.
+    if (mode === 'custom') {
+      const picked = [...new Set(t.planDays || [])].sort();
+      const left   = picked.filter(ds => ds >= todayStr && ds <= t.due && dayInfo[ds]);
+      if (left.length) {
+        const pieces = evenPieces(t.minsNeeded, left.length);
+        placeAll(left.slice(0, pieces.length), pieces, t,
+          left.length < picked.length ? 'pickedPartial' : 'custom');
+        continue;
+      }
+    }
 
     // Due today AND time still remains → force to today (skip buffer).
     // Due-today work always happens today, even if it's a big task.
-    if (t.due === todayStr && todayAvailMins > 0) {
-      placeChunk(todayStr, t, t.minsNeeded, 1, 1);
-      assigned.add(t.id);
+    if (t.due === todayStr && (dayInfo[todayStr]?.availMins ?? 0) > 0) {
+      placeChunk(todayStr, t, t.minsNeeded, 1, 1, mode === 'once' ? 'once' : '');
       continue;
     }
 
-    // Determine search window:
-    //   Normal tasks: today → due date
-    //   Overdue / today-with-no-time (work window passed): look 7 days ahead
-    //   so the task gets rescheduled rather than being silently dropped.
-    const dueDate  = new Date(t.due + 'T00:00:00');
-    const searchEnd = (t.due <= todayStr && todayAvailMins === 0)
-      ? new Date(today.getTime() + 7 * 86400000)
-      : dueDate;
+    if (mode === 'once') { spread(t, [t.minsNeeded], 'once'); continue; }
 
-    const candidates = [];
-    for (let d = new Date(today); d <= searchEnd; d.setDate(d.getDate() + 1)) {
-      const ds = fmtDate(d);
-      if (dayInfo[ds]) {
-        const remaining = dayInfo[ds].bufferMins - dayInfo[ds].scheduledMins;
-        candidates.push({ ds, remaining });
-      }
-    }
-
-    // Days with enough buffer capacity for this whole task
-    const fittingDays = candidates.filter(c => c.remaining >= t.minsNeeded);
-
-    if (fittingDays.length > 0) {
-      // Fits in one day → keep it as a single block (load-balanced onto the
-      // day with the most room, which naturally spreads tasks across free days).
-      const chosenDay = fittingDays.reduce((best, c) => c.remaining > best.remaining ? c : best).ds;
-      placeChunk(chosenDay, t, t.minsNeeded, 1, 1);
-    } else {
-      // Too big for any single day → SPLIT it across days, earliest first,
-      // so the work is finished before the due date.
-      const usable = candidates.filter(c => c.remaining >= MIN_CHUNK);
-
-      if (usable.length === 0) {
-        // No real capacity anywhere — fall back to dumping it whole on the
-        // emptiest day rather than silently losing the task.
-        const withAny = candidates.filter(c => c.remaining > 0);
-        const chosenDay = withAny.length > 0
-          ? withAny.reduce((best, c) => c.remaining > best.remaining ? c : best).ds
-          : (todayAvailMins > 0 ? todayStr : fmtDate(new Date(today.getTime() + 86400000)));
-        placeChunk(chosenDay, t, t.minsNeeded, 1, 1);
-      } else {
-        // Figure out the pieces first (in date order) so we know how many
-        // parts there are before labelling them "Part X of Y".
-        let left = t.minsNeeded;
-        const pieces = [];
-        for (const c of usable) {
-          if (left <= 0) break;
-          const take = Math.min(c.remaining, left);
-          pieces.push({ ds: c.ds, mins: take });
-          left -= take;
-        }
-        // If we ran out of room, pile the leftover onto the last piece's day.
-        if (left > 0 && pieces.length) pieces[pieces.length - 1].mins += left;
-
-        pieces.forEach((p, i) => placeChunk(p.ds, t, p.mins, i + 1, pieces.length));
-      }
-    }
-    assigned.add(t.id);
+    const pieces = evenPieces(t.minsNeeded, Math.max(1, Math.ceil(t.minsNeeded / pieceSizeFor(t))));
+    spread(t, pieces, pieces.length > 1 ? 'spread' : '');
   }
 
   // Build final schedule in date order; skip days with nothing on them
@@ -2739,9 +2856,16 @@ function renderDailySchedule() {
       const fullHint = isPart && t.fullMins
         ? `<span class="schedule-task-full">${fmtMins(t.fullMins)} total</span>`
         : '';
+      const whyText = t.why && PLAN_WHY[t.why] ? PLAN_WHY[t.why](t.partCount) : '';
+      // Click (or Enter/Space) opens "Plan this task" for this task
       return `
-        <div class="schedule-task ${isPart ? 'is-multiday' : ''}" style="--subject-color:${subj.color}">
-          <div class="schedule-task-name">${escHtml(t.name)}${partHtml}</div>
+        <div class="schedule-task schedule-task-plannable ${isPart ? 'is-multiday' : ''}" style="--subject-color:${subj.color}"
+             data-task-id="${escHtml(String(t.id))}" role="button" tabindex="0"
+             aria-label="Plan ${escHtml(t.name)}: change which days it's on">
+          <div class="schedule-task-main">
+            <div class="schedule-task-name">${escHtml(t.name)}${partHtml}</div>
+            ${whyText ? `<div class="schedule-task-why">${whyText}</div>` : ''}
+          </div>
           <div class="schedule-task-meta">
             <span class="schedule-task-subject" style="background:${subj.color}">${escHtml(subj.label)}</span>
             ${t.estimatedMins ? `<span class="schedule-task-time">⏱ ${fmtMins(t.estimatedMins)}</span>` : ''}
@@ -2783,7 +2907,123 @@ function renderDailySchedule() {
     ${rows}`;
 
   document.getElementById('scheduleSettingsBtn').addEventListener('click', openSettings);
+
+  content.querySelectorAll('.schedule-task-plannable').forEach(el => {
+    el.addEventListener('click', () => openPlanTask(el.dataset.taskId, el));
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPlanTask(el.dataset.taskId, el); }
+    });
+  });
 }
+
+// ── Plan this task ────────────────────────────────────────
+// Lets someone override the automatic spread for one task: spread it out
+// (TaskNest picks), do it all at once, or choose their own days. Saved on the
+// task as planMode / planDays; tasks without them are spread automatically.
+let planTaskId = null;
+let planTaskReturnFocus = null;
+const planTaskOverlay = document.getElementById('planTaskOverlay');
+const planDayPicker   = document.getElementById('planDayPicker');
+
+function openPlanTask(taskId, fromEl) {
+  const t = tasks.find(x => String(x.id) === taskId);
+  if (!t) return;
+  planTaskId = t.id;
+  planTaskReturnFocus = fromEl || null;
+
+  const total = t.estimatedMins || 60;
+  document.getElementById('planTaskInfo').textContent =
+    `${t.name} · ${fmtMins(total)} in total · due ${prettyDate(t.due)}`;
+  document.getElementById('planTaskError').classList.add('hidden');
+
+  // Day buttons from today to the due date (none if it's already overdue)
+  const today  = todayStr();
+  const picked = new Set(t.planDays || []);
+  const btns   = [];
+  for (let d = new Date(today + 'T00:00:00'); fmtDate(d) <= t.due; d.setDate(d.getDate() + 1)) {
+    const ds = fmtDate(d);
+    const wd = d.toLocaleDateString('en-US', { weekday: 'short' });
+    const label = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    btns.push(`
+      <button type="button" class="plan-day-btn${d.getDay() % 6 === 0 ? ' is-weekend' : ''}" data-day="${ds}"
+              aria-pressed="${picked.has(ds)}" aria-label="${label}${ds === t.due ? ' (due)' : ''}">
+        <span class="plan-day-wd">${wd}</span>
+        <span class="plan-day-num">${d.getDate()}</span>
+        ${ds === t.due ? '<span class="plan-day-due">due</span>' : ''}
+      </button>`);
+  }
+  planDayPicker.innerHTML = btns.join('');
+  planDayPicker.querySelectorAll('.plan-day-btn').forEach(b => b.addEventListener('click', () => {
+    b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+    updatePlanTaskShare();
+  }));
+
+  const customRadio = planTaskOverlay.querySelector('input[value="custom"]');
+  customRadio.disabled = !btns.length;
+  document.getElementById('planCustomNote').textContent = btns.length
+    ? 'You pick the days, and the time is shared evenly'
+    : 'Not available because the due date has passed';
+
+  let mode = planModeOf(t);
+  if (mode === 'custom' && !btns.length) mode = 'auto';
+  planTaskOverlay.querySelector(`input[value="${mode}"]`).checked = true;
+  updatePlanTaskPicker();
+
+  planTaskOverlay.classList.remove('hidden');
+  planTaskOverlay.querySelector('input[name="planMode"]:checked').focus();
+}
+
+function closePlanTask() {
+  planTaskOverlay.classList.add('hidden');
+  planTaskId = null;
+  // Back to the task that opened it (if it's still on screen)
+  if (planTaskReturnFocus?.isConnected) planTaskReturnFocus.focus();
+  planTaskReturnFocus = null;
+}
+
+// Show the day picker only for "Choose my days"
+function updatePlanTaskPicker() {
+  const custom = planTaskOverlay.querySelector('input[value="custom"]').checked;
+  planDayPicker.classList.toggle('hidden', !custom);
+  document.getElementById('planDayShare').classList.toggle('hidden', !custom);
+  updatePlanTaskShare();
+}
+
+// "About 40 min a day" under the picker, so the even split isn't a surprise
+function updatePlanTaskShare() {
+  const t = tasks.find(x => x.id === planTaskId);
+  const n = planDayPicker.querySelectorAll('[aria-pressed="true"]').length;
+  document.getElementById('planDayShare').textContent = !t ? '' : n
+    ? `${n} day${n > 1 ? 's' : ''} picked · about ${fmtMins(Math.round((t.estimatedMins || 60) / n / 5) * 5 || 5)} a day`
+    : 'Pick the days you want to work on it.';
+}
+
+planTaskOverlay.querySelectorAll('input[name="planMode"]').forEach(r => r.addEventListener('change', updatePlanTaskPicker));
+document.getElementById('closePlanTask').addEventListener('click', closePlanTask);
+document.getElementById('cancelPlanTask').addEventListener('click', closePlanTask);
+planTaskOverlay.addEventListener('click', e => { if (e.target === e.currentTarget) closePlanTask(); });
+planTaskOverlay.addEventListener('keydown', e => { if (e.key === 'Escape') closePlanTask(); });
+
+document.getElementById('planTaskForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = tasks.find(x => x.id === planTaskId);
+  if (!t) return closePlanTask();
+  const mode = planTaskOverlay.querySelector('input[name="planMode"]:checked').value;
+  const days = [...planDayPicker.querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.day);
+  if (mode === 'custom' && !days.length) {
+    const err = document.getElementById('planTaskError');
+    err.textContent = 'Pick at least one day.';
+    err.classList.remove('hidden');
+    return;
+  }
+  // 'auto' is the default, so leave nothing behind for it
+  delete t.planMode; delete t.planDays;
+  if (mode !== 'auto') t.planMode = mode;
+  if (mode === 'custom') t.planDays = days;
+  saveTasks();
+  closePlanTask();
+  renderPlan();
+});
 
 // ── Stats (Dev Mode) ──────────────────────────────────────
 function renderStats() {

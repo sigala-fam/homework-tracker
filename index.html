@@ -25,7 +25,7 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing17" />
+  <link rel="stylesheet" href="style.css?v=landing23" />
 </head>
 <!-- "booting" = we don't know yet if you're signed in, so show the grey
      skeleton instead of flashing the wrong screen. app.js removes it. -->
@@ -621,6 +621,41 @@
     </div>
   </div>
 
+  <!-- Plan this task: opened by clicking a task in Plan → Daily Schedule -->
+  <div class="modal-overlay hidden" id="planTaskOverlay">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="planTaskTitle">
+      <div class="modal-header">
+        <h3 id="planTaskTitle">Plan this task</h3>
+        <button class="modal-close" id="closePlanTask" aria-label="Close">✕</button>
+      </div>
+      <form id="planTaskForm" class="task-form">
+        <p class="modal-hint" id="planTaskInfo"></p>
+        <fieldset class="plan-choice">
+          <legend class="sr-only">How should TaskNest plan it?</legend>
+          <label class="plan-option">
+            <input type="radio" name="planMode" value="auto" />
+            <span><strong>Spread it out</strong><small>TaskNest picks the days</small></span>
+          </label>
+          <label class="plan-option">
+            <input type="radio" name="planMode" value="once" />
+            <span><strong>Do it all at once</strong><small>TaskNest picks one day</small></span>
+          </label>
+          <label class="plan-option">
+            <input type="radio" name="planMode" value="custom" />
+            <span><strong>Choose my days</strong><small id="planCustomNote"></small></span>
+          </label>
+        </fieldset>
+        <div id="planDayPicker" class="plan-day-picker hidden" role="group" aria-label="Days to work on it"></div>
+        <p id="planDayShare" class="plan-day-share hidden" aria-live="polite"></p>
+        <p id="planTaskError" class="login-error hidden" role="alert"></p>
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" id="cancelPlanTask">Cancel</button>
+          <button type="submit" class="btn-save">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-overlay hidden" id="boardEditOverlay">
     <div class="modal modal-sm">
       <div class="modal-header">
@@ -1058,6 +1093,6 @@
 
   <!-- ?v= busts stale browser caches on deploy — bump it (here and on the
        midnight.js import inside app.js) whenever the scripts change. -->
-  <script type="module" src="app.js?v=landing17"></script>
+  <script type="module" src="app.js?v=landing23"></script>
 </body>
 </html>
