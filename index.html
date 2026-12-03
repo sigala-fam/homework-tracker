@@ -25,7 +25,7 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing23" />
+  <link rel="stylesheet" href="style.css?v=landing33" />
 </head>
 <!-- "booting" = we don't know yet if you're signed in, so show the grey
      skeleton instead of flashing the wrong screen. app.js removes it. -->
@@ -283,7 +283,7 @@
     </nav>
 
     <div class="header-right">
-      <span class="dev-badge hidden" id="devBadge">🔬 Dev</span>
+      <span class="dev-badge hidden" id="devBadge"><span class="tn-icon" data-icon="flask"></span> Dev</span>
 
       <!-- Hidden originals keep existing JS listeners working -->
       <button class="icon-btn" id="themeToggle" style="display:none">🌙</button>
@@ -309,7 +309,7 @@
             </label>
             <div class="profile-info">
               <span class="profile-name" id="profileDisplayName">Loading…</span>
-              <button class="profile-edit-name-btn" id="editNameBtn">✏️ Edit name</button>
+              <button class="profile-edit-name-btn" id="editNameBtn"><span class="tn-icon" data-icon="edit"></span> Edit name</button>
             </div>
           </div>
 
@@ -319,16 +319,16 @@
           <div class="profile-divider"></div>
 
           <!-- Actions -->
-          <button class="profile-menu-item" id="ddThemeToggle">🌙 Toggle Theme</button>
-          <button class="profile-menu-item" id="ddOpenCustomize">🎨 Customize</button>
-          <button class="profile-menu-item" id="ddOpenSettings">⚙️ Settings</button>
-          <button class="profile-menu-item" id="ddOpenClasses">📋 Classes</button>
-          <button class="profile-menu-item" id="ddWhatsNew">🎉 What's New</button>
-          <button class="profile-menu-item" id="ddSuggest">💡 Suggest a feature</button>
+          <button class="profile-menu-item" id="ddThemeToggle"><span class="tn-icon" data-icon="moon"></span> Toggle Theme</button>
+          <button class="profile-menu-item" id="ddOpenCustomize"><span class="tn-icon" data-icon="palette"></span> Customize</button>
+          <button class="profile-menu-item" id="ddOpenSettings"><span class="tn-icon" data-icon="gear"></span> Settings</button>
+          <button class="profile-menu-item" id="ddOpenClasses"><span class="tn-icon" data-icon="list"></span> Classes</button>
+          <button class="profile-menu-item" id="ddWhatsNew"><span class="tn-icon" data-icon="sparkle"></span> What's New</button>
+          <button class="profile-menu-item" id="ddSuggest"><span class="tn-icon" data-icon="bulb"></span> Suggest a feature</button>
 
           <div class="profile-divider"></div>
 
-          <button class="profile-menu-item sign-out-item" id="ddSignOut">🚪 Sign Out</button>
+          <button class="profile-menu-item sign-out-item" id="ddSignOut"><span class="tn-icon" data-icon="signout"></span> Sign Out</button>
         </div>
       </div>
     </div>
@@ -367,22 +367,22 @@
       <p class="board-empty-sub">Pick a layout to start — you can always rename, add, or remove columns later.</p>
       <div class="board-empty-templates">
         <button class="board-empty-tpl" data-tpl="school">
-          <span class="tpl-icon">🏫</span>
+          <span class="tpl-icon"><span class="tn-icon" data-icon="cap" data-icon-size="32"></span></span>
           <span class="tpl-name">School</span>
           <span class="tpl-desc">A-Day · B-Day</span>
         </button>
         <button class="board-empty-tpl" data-tpl="weekly">
-          <span class="tpl-icon">📅</span>
+          <span class="tpl-icon"><span class="tn-icon" data-icon="calendar" data-icon-size="32"></span></span>
           <span class="tpl-name">Weekly</span>
           <span class="tpl-desc">Mon · Tue · Wed · Thu · Fri</span>
         </button>
         <button class="board-empty-tpl" data-tpl="kanban">
-          <span class="tpl-icon">✅</span>
+          <span class="tpl-icon"><span class="tn-icon" data-icon="check" data-icon-size="32"></span></span>
           <span class="tpl-name">Project</span>
           <span class="tpl-desc">To Do · In Progress · Done</span>
         </button>
         <button class="board-empty-tpl" data-tpl="blank">
-          <span class="tpl-icon">➕</span>
+          <span class="tpl-icon"><span class="tn-icon" data-icon="plus" data-icon-size="32"></span></span>
           <span class="tpl-name">Blank</span>
           <span class="tpl-desc">Add your own columns</span>
         </button>
@@ -487,7 +487,7 @@
         <div class="plan-sub-tabs">
           <button class="toggle-btn active" id="btnRanked">Priority List</button>
           <button class="toggle-btn" id="btnSchedule">Daily Schedule</button>
-          <button class="toggle-btn dev-only hidden" id="btnStats">📊 Stats</button>
+          <button class="toggle-btn dev-only hidden" id="btnStats"><span class="tn-icon" data-icon="chart"></span> Stats</button>
         </div>
       </div>
       <div id="planContent" class="plan-content"></div>
@@ -665,8 +665,8 @@
       <form id="boardEditForm" class="task-form">
         <div class="form-row">
           <div class="form-group board-edit-icon">
-            <label for="boardEditEmoji">Icon</label>
-            <input type="text" id="boardEditEmoji" maxlength="4" placeholder="📋" />
+            <label for="boardEditEmoji">Emoji <span style="font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></label>
+            <input type="text" id="boardEditEmoji" maxlength="4" placeholder="None" />
           </div>
           <div class="form-group" style="flex:1">
             <label for="boardEditName">Board name</label>
@@ -690,7 +690,7 @@
        Privacy Policy and Terms existed. A floating card (not part of the page
        layout, so it can't push the board around). app.js decides who sees it. -->
   <div id="legalNotice" class="legal-notice hidden" role="status">
-    <span class="legal-notice-icon" aria-hidden="true">📜</span>
+    <span class="legal-notice-icon" aria-hidden="true"><span class="tn-icon" data-icon="doc" data-icon-size="22"></span></span>
     <p>We've added a <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a>. Take a look!</p>
     <button id="legalNoticeOk" class="legal-notice-btn">Got it</button>
   </div>
@@ -702,7 +702,7 @@
   <div class="modal-overlay hidden" id="suggestOverlay">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h3>💡 Suggest a feature</h3>
+        <h3>Suggest a feature</h3>
         <button class="modal-close" id="closeSuggest" aria-label="Close">✕</button>
       </div>
       <form id="suggestForm" class="task-form">
@@ -1010,7 +1010,7 @@
   <div class="modal-overlay hidden" id="reflectionOverlay">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h3>Task Complete! 🎉</h3>
+        <h3>Task Complete!</h3>
         <button class="modal-close" id="closeReflection" aria-label="Close">✕</button>
       </div>
       <p class="reflection-name" id="reflectionTaskName"></p>
@@ -1044,7 +1044,7 @@
   <!-- ── Customize Panel ── -->
   <div class="customize-panel hidden" id="customizePanel">
     <div class="customize-panel-hd">
-      <span>🎨 Customize</span>
+      <span>Customize</span>
       <button class="customize-close" id="closeCustomizePanel" aria-label="Close">✕</button>
     </div>
 
@@ -1069,11 +1069,11 @@
         <input type="text" class="customize-img-url" id="bgImageUrl" placeholder="Paste an image URL…" />
         <div class="customize-or">— or —</div>
         <label class="customize-upload-label">
-          📁 Upload from computer
+          <span class="tn-icon" data-icon="upload"></span> Upload from computer
           <input type="file" id="bgImageUpload" accept="image/*" />
         </label>
       </div>
-      <button class="customize-reset" id="bgReset">↩ Reset background</button>
+      <button class="customize-reset" id="bgReset"><span class="tn-icon" data-icon="undo"></span> Reset background</button>
     </div>
 
     <!-- Font -->
@@ -1093,6 +1093,8 @@
 
   <!-- ?v= busts stale browser caches on deploy — bump it (here and on the
        midnight.js import inside app.js) whenever the scripts change. -->
-  <script type="module" src="app.js?v=landing23"></script>
+  <script src="icons.js?v=landing33" defer></script>
+  <script src="picker.js?v=landing33" defer></script>
+  <script type="module" src="app.js?v=landing33"></script>
 </body>
 </html>

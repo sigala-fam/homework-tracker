@@ -3729,3 +3729,281 @@ body[data-boot="board"] .sk-board { display: flex; }
 .pw-change-msg.ok { color: #15803D; background: rgba(34,197,94,0.10); border-color: rgba(34,197,94,0.30); }
 [data-theme="dark"] .pw-change-msg    { color: #FCA5A5; }
 [data-theme="dark"] .pw-change-msg.ok { color: #86EFAC; }
+
+/* ── TaskNest date + time pickers (picker.js) ─────────────── */
+.tn-field { position: relative; display: block; width: 100%; }
+.inline-add-meta .tn-field, .work-hours-times .tn-field { display: inline-block; width: auto; }
+.tn-field > .tn-native {
+  position: absolute !important; inset: 0; width: 100% !important; height: 100% !important;
+  opacity: 0 !important; pointer-events: none; padding: 0 !important; border: 0 !important;
+}
+.tn-date-box, .tn-time-box { cursor: pointer; caret-color: transparent; }
+.tn-time-box { caret-color: auto; cursor: text; }
+.tn-date-box {
+  padding-right: 32px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%237a7064' stroke-width='1.5'%3E%3Crect x='2' y='3' width='12' height='11' rx='2'/%3E%3Cpath d='M2 6.5h12M5.5 1.5v3M10.5 1.5v3'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 10px center !important;
+}
+.inline-add-meta .tn-date-box { width: 128px; padding-right: 28px !important; background-position: right 8px center !important; }
+.inline-add-meta .tn-date-box, .inline-add-meta .tn-date-box:focus { outline: none; }
+.work-hours-times .tn-time-box { width: 96px; }
+.tn-invalid { border-color: #DC2626 !important; box-shadow: 0 0 0 3px rgba(220,38,38,0.12) !important; }
+
+.tn-pop {
+  position: fixed; z-index: 10050;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  font-family: inherit;
+  animation: tn-pop-in 0.12s var(--ease);
+}
+@keyframes tn-pop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tn-pop { animation: none; } }
+
+.tn-datepop { width: 272px; max-width: calc(100vw - 16px); padding: 12px; }
+.tn-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tn-cal-title { font-size: 14px; font-weight: 700; }
+.tn-cal-nav {
+  width: 32px; height: 32px; border-radius: 8px; border: none; background: transparent;
+  color: var(--text-2); font-size: 20px; line-height: 1; cursor: pointer;
+}
+.tn-cal-nav:hover { background: var(--surface-3); color: var(--text); }
+.tn-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.tn-cal-wd { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+.tn-day {
+  aspect-ratio: 1; min-height: 32px; border: none; border-radius: 8px; background: transparent;
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--text); cursor: pointer;
+}
+.tn-day:hover:not(:disabled) { background: var(--accent-light); color: var(--accent); }
+.tn-day.is-other { color: var(--muted); opacity: 0.55; }
+.tn-day.is-today { box-shadow: inset 0 0 0 1.5px var(--accent-border); font-weight: 700; color: var(--accent); }
+.tn-day.is-selected, .tn-day.is-selected:hover { background: var(--accent); color: #fff; opacity: 1; box-shadow: none; }
+.tn-day:disabled { opacity: 0.25; cursor: not-allowed; }
+.tn-day:focus-visible, .tn-cal-nav:focus-visible, .tn-cal-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tn-cal-foot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-soft); }
+.tn-cal-link {
+  border: none; background: transparent; color: var(--accent); font: inherit;
+  font-size: 13px; font-weight: 600; padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+.tn-cal-link:hover:not(:disabled) { background: var(--accent-light); }
+.tn-cal-link:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.tn-timepop { max-height: 232px; overflow-y: auto; padding: 4px; overscroll-behavior: contain; }
+.tn-time-opt { padding: 8px 12px; font-size: 13px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.tn-time-opt:hover { background: var(--surface-3); }
+.tn-time-opt.is-active { background: var(--accent-light); color: var(--accent); font-weight: 600; }
+
+/* Bigger tap targets on touchscreens */
+@media (pointer: coarse) {
+  .tn-datepop { width: 300px; }
+  .tn-day { min-height: 38px; font-size: 14px; }
+  .tn-time-opt { padding: 11px 14px; font-size: 15px; }
+}
+
+/* ── Editing a task in place (double-click) ─────────────── */
+.card-edit-name, .card-edit-notes {
+  display: block; width: 100%; font: inherit; color: var(--text);
+  background: var(--surface); border: 1.5px solid var(--accent); border-radius: 6px;
+  padding: 3px 6px; margin: -1px 0 2px;
+}
+.card-edit-name { font-size: 13px; font-weight: 500; }
+.card-edit-notes { font-size: 11px; margin-top: 4px; color: var(--text-2); }
+.card-edit-name:focus, .card-edit-notes:focus { outline: none; box-shadow: 0 0 0 3px rgba(109,40,217,0.15); }
+.kanban-card .card-title-text, .kanban-card .card-notes,
+.floating-task .card-title-text, .floating-task .card-notes { cursor: text; }
+
+/* ── Checking things off in the Plan ───────────────────── */
+.schedule-check { flex-shrink: 0; margin: 0; }
+.priority-check { flex-shrink: 0; margin-top: 2px; }
+.schedule-task.is-piece-done { opacity: 0.5; }
+.schedule-task.is-piece-done .card-title-text { background-size: 100% 1.5px; }
+.schedule-task.is-piece-done .schedule-task-name { color: var(--muted); }
+.schedule-task.just-done { animation: done-fade-half 0.35s ease-out 0.5s both; }
+.priority-card.just-done { animation: done-fade-out 0.35s ease-out 0.5s both; }
+.schedule-task.just-done .card-checkbox,
+.priority-card.just-done .card-checkbox { animation: done-pop 0.3s ease-out; }
+.schedule-task.just-done .card-title-text,
+.priority-card.just-done .card-title-text { animation: done-strike 0.45s ease-in-out 0.15s both; }
+.priority-card.just-done .card-title-text { background-size: 100% 1.5px; }
+@keyframes done-fade-half { from { opacity: 1; } to { opacity: 0.5; } }
+@keyframes done-fade-out  { from { opacity: 1; } to { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  .schedule-task.just-done, .priority-card.just-done,
+  .schedule-task.just-done .card-checkbox, .priority-card.just-done .card-checkbox,
+  .schedule-task.just-done .card-title-text, .priority-card.just-done .card-title-text { animation: none; }
+}
+
+/* ── Calendar: every day the same size ─────────────────── */
+/* minmax(0, 1fr) stops a long task name from pushing its column wider;
+   fixed row height stops busy days from growing taller. */
+.cal-weekdays, .cal-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-days { grid-auto-rows: 104px; }
+.cal-day { min-height: 0; min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+.cal-day .day-chips { min-width: 0; overflow: hidden; }
+.day-more { font-size: 10px; font-weight: 700; color: var(--muted); padding: 0 2px; line-height: 1.5; white-space: nowrap; }
+@media (max-width: 768px) {
+  .cal-days { grid-auto-rows: 64px; }
+  .cal-day { min-height: 0; }
+  /* Names don't fit in a phone-sized day: show colored bars instead */
+  .day-chip { font-size: 0 !important; height: 5px; padding: 0 !important; border-radius: 3px; line-height: 0; }
+  .day-chip-work { height: 5px; border-width: 1.5px; }
+  .day-more { font-size: 9px; padding: 0; }
+}
+
+/* ── Phones & tablets: fit every screen size ─────────────── */
+/* Long class names never push past the edge */
+.priority-subject, .schedule-task-subject {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle;
+}
+.priority-meta, .schedule-task-meta { min-width: 0; max-width: 100%; }
+
+@media (max-width: 640px) {
+  /* Top bar: logo, Boards and the board name share one line; the name
+     shortens with "…" instead of pushing the profile picture down */
+  .header { flex-wrap: wrap; }
+  .header-left { flex: 1 1 0; min-width: 0; gap: 7px; }
+  .header-left .logo-wordmark { display: none; }
+  .header:not(:has(#leaveBoardBtn:not(.hidden))) .header-left .logo-wordmark { display: inline-flex; }
+  .current-board-name { max-width: none; min-width: 0; flex: 1 1 auto; }
+  .header-right { flex: none; }
+
+  /* Plan → Priority list: rank + label on one line, the task gets the full width */
+  .priority-card {
+    display: grid; gap: 6px 10px; padding: 12px;
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas: "check rank badge score" "check body body body";
+    align-items: center;
+  }
+  .priority-check { grid-area: check; align-self: start; margin-top: 3px; }
+  .priority-rank  { grid-area: rank; min-width: 0; padding: 0; text-align: left; }
+  .priority-badge { grid-area: badge; flex-direction: row; min-width: 0; justify-self: start; gap: 5px; }
+  .priority-emoji { font-size: 14px; }
+  .priority-score { grid-area: score; font-size: 16px; min-width: 0; padding: 0; }
+  .priority-body  { grid-area: body; }
+
+  /* Plan → Daily Schedule: checkbox stays on the left of the task */
+  .schedule-task:has(.schedule-check) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; align-items: start;
+  }
+  .schedule-task:has(.schedule-check) .schedule-check { grid-row: 1 / span 2; margin-top: 2px; }
+  .schedule-task:has(.schedule-check) .schedule-task-main,
+  .schedule-task:has(.schedule-check) .schedule-task-meta { grid-column: 2; flex-basis: auto; }
+  .plan-view { padding: 12px; }
+  .schedule-header-row { flex-wrap: wrap; gap: 8px; }
+}
+
+/* Touchscreens: boxes you type in use 16px text so iPhones don't zoom the
+   page in when you tap them; buttons get finger-sized */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+  select, textarea { font-size: 16px !important; }
+  .card-checkbox { min-width: 20px; min-height: 20px; }
+  .view-tab { min-height: 40px; }
+}
+
+/* iPads and small laptops: a little tighter than a big screen */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .plan-view, .calendar-view { padding: 16px; }
+  .current-board-name { max-width: 240px; }
+}
+
+/* ── Unchecking: the finish animation in reverse ───────────
+   checkbox pops (0–0.3s) → card brightens (0–0.35s) → line pulls back
+   right → left (0.2–0.65s) → text color comes back */
+.kanban-card.just-undone,
+.schedule-task.just-undone { animation: undo-brighten 0.35s ease-out both; }
+.kanban-card.just-undone .card-checkbox,
+.schedule-task.just-undone .card-checkbox { animation: done-pop 0.3s ease-out; }
+.kanban-card.just-undone .card-title-text,
+.schedule-task.just-undone .card-title-text { animation: undo-strike 0.45s ease-in-out 0.2s both; }
+.kanban-card.just-undone .card-title,
+.schedule-task.just-undone .schedule-task-name { animation: undo-dim 0.45s ease-in-out 0.2s both; }
+@keyframes undo-brighten { from { opacity: 0.45; } to { opacity: 1; } }
+@keyframes undo-strike   { from { background-size: 100% 1.5px; } to { background-size: 0 1.5px; } }
+@keyframes undo-dim      { from { color: var(--muted); } to { color: var(--text); } }
+@media (prefers-reduced-motion: reduce) {
+  .kanban-card.just-undone, .schedule-task.just-undone,
+  .kanban-card.just-undone .card-checkbox, .schedule-task.just-undone .card-checkbox,
+  .kanban-card.just-undone .card-title-text, .schedule-task.just-undone .card-title-text,
+  .kanban-card.just-undone .card-title, .schedule-task.just-undone .schedule-task-name { animation: none; }
+}
+
+/* ── Phones: board name centered between "Boards" and your picture,
+   and the Board / Calendar / Plan tabs centered ─────────── */
+@media (max-width: 640px) {
+  .header:has(#leaveBoardBtn:not(.hidden)) {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr) 80px;
+    align-items: center;
+    column-gap: 4px;
+  }
+  .header:has(#leaveBoardBtn:not(.hidden)) .header-left { display: contents; }
+  .header:has(#leaveBoardBtn:not(.hidden)) #leaveBoardBtn { grid-column: 1; grid-row: 1; justify-self: start; }
+  .header:has(#leaveBoardBtn:not(.hidden)) #currentBoardName { grid-column: 2; grid-row: 1; text-align: center; }
+  .header:has(#leaveBoardBtn:not(.hidden)) .header-right { grid-column: 3; grid-row: 1; justify-self: end; }
+  .header:has(#leaveBoardBtn:not(.hidden)) .view-nav { grid-column: 1 / -1; grid-row: 2; }
+  /* auto margins center the tabs but still let them scroll if a screen is tiny */
+  .view-nav .view-tab:first-child { margin-left: auto; }
+  .view-nav .view-tab:last-child  { margin-right: auto; }
+}
+
+/* ── Phones: the tab bar hugs the tabs instead of spanning the whole screen ── */
+@media (max-width: 640px) {
+  .view-nav { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
+  .header:has(#leaveBoardBtn:not(.hidden)) .view-nav { justify-self: center; }
+}
+
+/* ── Line icons (icons.js) — replace emojis ─────────────── */
+.tn-icon { display: inline-flex; vertical-align: -2px; flex: none; }
+.tn-icon-svg { display: inline-block; vertical-align: -2px; flex: none; }
+.profile-menu-item .tn-icon { color: var(--muted); }
+.profile-menu-item:hover .tn-icon { color: var(--text); }
+.tpl-icon { color: var(--accent); }
+.tpl-icon .tn-icon-svg, .legal-notice-icon .tn-icon-svg { stroke-width: 1.3; }
+.home-greeting-emoji { display: inline-flex; vertical-align: -3px; color: var(--accent); }
+.legal-notice-icon { color: var(--accent); display: inline-flex; }
+.column-header-btn .tn-icon-svg, .btn-icon .tn-icon-svg,
+.home-board-action-btn .tn-icon-svg, .detail-event-btn .tn-icon-svg { vertical-align: middle; }
+.home-board-emoji.is-icon { color: var(--accent); opacity: 0.85; display: flex; align-items: center; justify-content: center; height: 44px; }
+.home-board-emoji.is-icon .tn-icon-svg { stroke-width: 1.2; }
+
+/* Phones: the tools button sits in the bottom-left corner (level with the
+   zoom buttons) instead of the middle of the left edge, where it covered
+   the checkboxes of the first column. */
+@media (max-width: 640px) {
+  .tool-sidebar { top: auto; bottom: 20px; transform: none; align-items: flex-end; }
+}
+
+/* Phones: slimmer Board / Calendar / Plan bar (user preference, Dec 2).
+   Tabs stay 32px tall — well above the 24px minimum tap size in the
+   accessibility guidelines (WCAG 2.2), just not as chunky. */
+@media (max-width: 640px) {
+  .view-nav { padding: 2px; }
+  .view-tab { min-height: 32px; padding: 4px 12px; }
+}
+
+/* ── Simpler column headers (Dec 2): just the name ───────── */
+.column-header { padding: 14px 14px 10px; }
+.column-title-row { margin-bottom: 0; min-height: 30px; }
+.column-title { cursor: text; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
+.column-title-input {
+  flex: 1 1 auto; min-width: 0;
+  font: inherit; font-size: 17px; font-weight: 800; letter-spacing: -0.4px; color: var(--text);
+  background: var(--surface); border: 1.5px solid var(--accent); border-radius: 7px;
+  padding: 1px 7px; margin: -3px 0;
+}
+.column-title-input:focus { outline: none; box-shadow: 0 0 0 3px rgba(109,40,217,0.15); }
+/* Column colors window: each choice is a label with its color box underneath */
+.col-tint-popup label.col-tint-popup-label { display: flex; flex-direction: column; gap: 6px; }
+
+/* ── Weekly view: day names never spill into the Homework column ──
+   "Wednesday" is the longest name; the day column is sized for it, and
+   anything longer gets "…" instead of overlapping (bug found Dec 2). */
+.weekly-header-row, .weekly-row { grid-template-columns: 108px minmax(0, 1fr) 140px 130px; }
+.weekly-day-cell, .weekly-data-cell { min-width: 0; }
+.weekly-day-name, .weekly-day-date { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+  .weekly-header-row, .weekly-row { grid-template-columns: 92px minmax(0, 1fr); }
+  .weekly-day-cell { padding: 10px 8px 10px 10px; }
+  .weekly-day-name { font-size: 12.5px; }
+}

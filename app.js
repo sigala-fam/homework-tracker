@@ -171,10 +171,10 @@ function daysUntil(str) {
    tracks Midnight's own sunny/evening/night looks. */
 function greetingLine() {
   const hour = new Date().getHours();
-  const g = hour < 6  ? { text: "You're up early", emoji: '🌙' }   // 12am–5:59am
-          : hour < 12 ? { text: 'Good morning',    emoji: '🌅' }
-          : hour < 17 ? { text: 'Good afternoon',  emoji: '☀️' }
-          :             { text: 'Good evening',    emoji: '🌙' };
+  const g = hour < 6  ? { text: "You're up early", emoji: 'moon' }    // 12am–5:59am
+          : hour < 12 ? { text: 'Good morning',    emoji: 'sunrise' }
+          : hour < 17 ? { text: 'Good afternoon',  emoji: 'sun' }
+          :             { text: 'Good evening',    emoji: 'moon' };
   const firstName = currentUser?.displayName?.split(' ')[0] || '';
   return { text: firstName ? `${g.text}, ${firstName}` : g.text, emoji: g.emoji };
 }
@@ -222,6 +222,17 @@ systemDark.addEventListener('change', e => {
   if (!localStorage.getItem('hw-theme')) applyTheme(e.matches ? 'dark' : 'light', false);
 });
 
+// ── Board emoji (optional) ────────────────────────────────
+// Boards have no emoji unless the person picks one. 📋 and 📚 were the old
+// automatic picks, so they count as "none" (anyone can still choose them —
+// pick it again in Edit board and it shows, as long as it's typed in).
+const OLD_AUTO_EMOJIS = ['📋', '📚'];
+function boardEmoji(b) {
+  const e = (b?.emoji || '').trim();
+  return e && !(OLD_AUTO_EMOJIS.includes(e) && !b.emojiChosen) ? e : '';
+}
+function boardLabel(b) { const e = boardEmoji(b); return e ? `${e} ${b.name}` : b.name; }
+
 // ── Profile Menu ──────────────────────────────────────────
 function getInitials(name) {
   if (!name) return '?';
@@ -234,6 +245,9 @@ function setAvatarPhoto(url) {
   const btnWrap = document.getElementById('profileAvatarBtn');
   const ddWrap  = document.querySelector('.profile-photo-label');
   if (url) {
+    // If the picture can't load (expired link, offline), show initials
+    // instead of a broken-image icon with "avatar" written in it.
+    btnImg.onerror = ddImg.onerror = () => setAvatarPhoto(null);
     btnImg.src = url; ddImg.src = url;
     btnWrap.classList.add('has-photo');
     ddWrap.classList.add('has-photo');
@@ -263,8 +277,8 @@ function renderProfileGreeting() {
   const name = escHtml(currentUser?.displayName?.split(' ')[0] || 'there');
   const taskWord = remaining === 1 ? 'task' : 'tasks';
   el.innerHTML = remaining > 0
-    ? `👋 Hello <strong>${name}</strong>! You have <strong>${remaining} ${taskWord}</strong> left to complete.`
-    : `👋 Hello <strong>${name}</strong>! You're all caught up — nice work! 🎉`;
+    ? `Hello <strong>${name}</strong>! You have <strong>${remaining} ${taskWord}</strong> left to complete.`
+    : `Hello <strong>${name}</strong>! You're all caught up — nice work!`;
 }
 
 function openProfileDropdown() {
@@ -351,7 +365,7 @@ document.getElementById('suggestForm').addEventListener('submit', async e => {
   try {
     await withTimeout(addDoc(collection(db, 'suggestions'), idea), 15000);
     localStorage.setItem('hw-lastSuggest', String(Date.now()));
-    showSuggestMsg('Thank you! Your idea was sent. 💜', true);
+    showSuggestMsg('Thank you! Your idea was sent.', true);
     setTimeout(closeSuggest, 1800);
   } catch (err) {
     console.error('Suggestion failed:', err);
@@ -496,11 +510,11 @@ function renderStatusLine() {
     const parts = [`${tw(overdue.length, 'task')} overdue`];
     // Also mention due-today count in the same urgent message
     if (dueToday.length > 0) parts.push(`${tw(dueToday.length, 'task')} due today`);
-    msg = `🚨 ${parts.join(' · ')}`;
+    msg = parts.join(' · ');
   } else if (dueToday.length > 0 && windowPassed) {
     // Due today AND the work window has ended → urgent
     urgent = true;
-    msg = `🚨 ${tw(dueToday.length, 'task')} due today`;
+    msg = `${tw(dueToday.length, 'task')} due today`;
   } else if (dueToday.length > 0) {
     // Due today but there's still time in the work window → calm gray
     msg = `${tw(dueToday.length, 'task')} due today`;
@@ -517,7 +531,7 @@ function renderStatusLine() {
   } else if (weekEvts.length > 1) {
     msg = `${tw(weekEvts.length, 'event')} coming up this week`;
   } else {
-    msg = `You're all caught up! 🎉`;
+    msg = `You're all caught up!`;
   }
 
   el.innerHTML =
@@ -573,18 +587,44 @@ function applyCanvasTransform() {
   if (typeof midnightRelayout === 'function') midnightRelayout();
 }
 
+// Phones and computers remember their own zoom (a computer's zoom makes no
+// sense on a 375px-wide screen).
+const isPhoneBoard = () => (document.getElementById('boardView')?.clientWidth || window.innerWidth) < 700;
+const canvasKey = () => `hw-canvas-${isPhoneBoard() ? 'm-' : ''}${currentUser.uid}-${currentBoardId}`;
+
+// Phone: zoom so the leftmost column fills the screen width (with a small
+// edge), lined up at the top-left, so you start out reading your tasks.
+function fitPhoneView() {
+  const view = document.getElementById('boardView');
+  if (!view || !columns.length) { canvasZoom = 1; canvasPanX = 12; canvasPanY = 12; return; }
+  const first = columns.reduce((a, c) => ((c.x ?? 0) < (a.x ?? 0) ? c : a), columns[0]);
+  const colEl = document.querySelector(`.board-column[data-col="${CSS.escape(String(first.id))}"]`);
+  const colW  = colEl?.offsetWidth || 270;
+  const edge  = 12;
+  canvasZoom = Math.min(1, Math.max(0.4, (view.clientWidth - edge * 2) / colW));
+  canvasPanX = edge - (first.x ?? 40) * canvasZoom;
+  canvasPanY = edge - (first.y ?? 40) * canvasZoom;
+}
+
 function saveCanvasState() {
   if (!currentUser || !currentBoardId) return;
-  localStorage.setItem(`hw-canvas-${currentUser.uid}-${currentBoardId}`,
+  localStorage.setItem(canvasKey(),
     JSON.stringify({ zoom: canvasZoom, panX: canvasPanX, panY: canvasPanY }));
 }
 
 function loadCanvasState() {
   if (!currentUser || !currentBoardId) return;
   // Try board-specific key first, fall back to old per-user key (migration)
-  const key = `hw-canvas-${currentUser.uid}-${currentBoardId}`;
-  const fallback = `hw-canvas-${currentUser.uid}`;
-  const s = JSON.parse(localStorage.getItem(key) || localStorage.getItem(fallback) || 'null');
+  const key = canvasKey();
+  const fallback = isPhoneBoard() ? null : `hw-canvas-${currentUser.uid}`;
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(key) || (fallback && localStorage.getItem(fallback)) || 'null'); } catch {}
+  if (!s && isPhoneBoard()) {
+    // First time on this phone: fit after the columns are drawn
+    canvasZoom = 1; canvasPanX = 12; canvasPanY = 12;
+    requestAnimationFrame(() => { fitPhoneView(); applyCanvasTransform(); });
+    return;
+  }
   if (s) {
     canvasZoom = typeof s.zoom  === 'number' ? s.zoom  : 1;
     canvasPanX = typeof s.panX  === 'number' ? s.panX  : 40;
@@ -843,7 +883,8 @@ function initCanvasInteractions() {
     zoomAtPoint(canvasZoom - ZOOM_STEP, v.width / 2, v.height / 2);
   });
   document.getElementById('canvasReset').addEventListener('click', () => {
-    canvasZoom = 1; canvasPanX = 40; canvasPanY = 40;
+    if (isPhoneBoard()) fitPhoneView();
+    else { canvasZoom = 1; canvasPanX = 40; canvasPanY = 40; }
     applyCanvasTransform();
     saveCanvasState();
   });
@@ -859,23 +900,19 @@ function renderBoard() {
   const container = document.getElementById('boardColumns');
 
   container.innerHTML = columns.map(col => {
-    const subtitle = subjects.filter(s => s.day === col.id).map(s => escHtml(s.label)).join(' · ') || 'No classes';
-    const initial  = col.label.charAt(0).toUpperCase();
     const zIdx     = colZOrder.get(col.id) || 1;
     return `
       <div class="board-column" data-col="${col.id}"
            style="--col-accent:${col.color};--col-tint:${col.tint === 'none' ? 'transparent' : (col.tint || col.color)};left:${col.x}px;top:${col.y}px;z-index:${zIdx}">
         <div class="column-header">
           <div class="column-title-row">
-            <span class="day-pill day-pill-btn" data-id="${col.id}" style="background:${col.color}" title="Click to change color">${escHtml(initial)}</span>
-            <h2 class="column-title">${escHtml(col.label)}</h2>
+            <h2 class="column-title" data-id="${col.id}" title="Double-click to rename">${escHtml(col.label)}</h2>
             <div class="column-header-actions">
-              <button class="column-header-btn customize-col-color-btn" data-id="${col.id}" title="Change color" style="background:${col.color}"></button>
-              <button class="column-header-btn rename-col-btn" data-id="${col.id}" title="Rename">✏️</button>
-              <button class="column-header-btn danger delete-col-btn" data-id="${col.id}" title="Delete">🗑</button>
+              <button class="column-header-btn customize-col-color-btn" data-id="${col.id}" title="Colors" aria-label="Column colors" style="background:${col.color}"></button>
+              <button class="column-header-btn rename-col-btn" data-id="${col.id}" title="Rename" aria-label="Rename">${tnIcon('edit')}</button>
+              <button class="column-header-btn danger delete-col-btn" data-id="${col.id}" title="Delete" aria-label="Delete">${tnIcon('trash')}</button>
             </div>
           </div>
-          <p class="column-subtitle">${subtitle}</p>
         </div>
         <div class="column-body" id="col-${col.id}"></div>
         <button class="column-add-class-btn" data-day="${col.id}">＋ Add class</button>
@@ -903,11 +940,11 @@ function renderBoard() {
     });
   });
 
-  container.querySelectorAll('.day-pill-btn').forEach(pill =>
-    pill.addEventListener('click', () => openColumnMainColorPicker(pill.dataset.id, pill))
-  );
   container.querySelectorAll('.customize-col-color-btn').forEach(btn =>
-    btn.addEventListener('click', () => openColumnColorPicker(btn.dataset.id, btn))
+    btn.addEventListener('click', () => openColumnColors(btn.dataset.id, btn))
+  );
+  container.querySelectorAll('.column-title').forEach(h =>
+    h.addEventListener('dblclick', e => { e.preventDefault(); renameColumn(h.dataset.id); })
   );
   container.querySelectorAll('.rename-col-btn').forEach(btn =>
     btn.addEventListener('click', () => renameColumn(btn.dataset.id))
@@ -928,12 +965,12 @@ function renderBoard() {
       bringColToFront(colId);
     }, { capture: true });
 
-    // Drag column by clicking blank space in the header (not buttons / day-pill)
+    // Drag column by clicking blank space in the header (not buttons or the rename box)
     const colHeader = colEl.querySelector('.column-header');
     colHeader.addEventListener('pointerdown', e => {
       if (connectMode) return;
       if (e.button && e.button !== 0) return;   // ignore right/middle mouse buttons
-      if (e.target.closest('.day-pill-btn, .column-header-actions, button')) return;
+      if (e.target.closest('.column-header-actions, button, input')) return;
 
       const col = columns.find(c => c.id === colId);
       if (!col) return;
@@ -1908,7 +1945,7 @@ function renderColumnTasks(colId) {
   const daySubs = subjects.filter(s => s.day === colId && !s.floated);
 
   if (!daySubs.length) {
-    container.innerHTML = `<p class="group-empty" style="padding:16px 13px">No classes here yet!<br>Tap <strong>📋 Classes</strong> in the top right to add yours.</p>`;
+    container.innerHTML = `<p class="group-empty" style="padding:16px 13px">No classes here yet!<br>Tap <strong>Classes</strong> in the top right to add yours.</p>`;
     return;
   }
 
@@ -2100,16 +2137,46 @@ function showAddColumnForm() {
   });
 }
 
+// Rename a column right in its header: double-click the name (or the pencil).
+// Enter or clicking away saves, Esc cancels, an empty name keeps the old one.
 function renameColumn(id) {
   const col = columns.find(c => c.id === id);
-  if (!col) return;
-  const newName = prompt('Rename column:', col.label);
-  if (!newName || !newName.trim()) return;
-  col.label = newName.trim();
-  saveColumns();
-  renderBoard();
-  populateColumnDropdowns();
-  if (activeView === 'calendar') renderLegend();
+  const title = document.querySelector(`.column-title[data-id="${CSS.escape(String(id))}"]`);
+  if (!col || !title) return;
+  window.getSelection()?.removeAllRanges();
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'column-title-input';
+  input.value = col.label;
+  input.maxLength = 60;
+  input.setAttribute('aria-label', 'Column name');
+  title.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let finished = false;
+  const clickedAway = ev => { if (ev.target !== input) finish(true); };
+  document.addEventListener('pointerdown', clickedAway, true);
+  function finish(save) {
+    if (finished) return;
+    finished = true;
+    document.removeEventListener('pointerdown', clickedAway, true);
+    const name = input.value.trim();
+    if (save && name && name !== col.label) {
+      col.label = name;
+      saveColumns();
+      populateColumnDropdowns();
+      if (activeView === 'calendar') renderLegend();
+    }
+    renderBoard();
+  }
+  input.addEventListener('keydown', ev => {
+    ev.stopPropagation();
+    if (ev.key === 'Enter')  { ev.preventDefault(); finish(true); }
+    if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+  });
+  input.addEventListener('pointerdown', ev => ev.stopPropagation());  // typing, not dragging the column
+  input.addEventListener('blur', () => setTimeout(() => finish(true), 0));
 }
 
 function deleteColumn(id) {
@@ -2182,42 +2249,102 @@ function renderCard(t, subj) {
 }
 
 function editDueDate(span) {
-  if (span.querySelector('input')) return; // already editing
+  // Opens the TaskNest calendar right under the date tag
   const taskId = span.dataset.id;
-  const current = span.dataset.due || todayStr();
-
-  const input = document.createElement('input');
-  input.type = 'date';
-  input.value = current;
-  input.className = 'card-due-input';
-
-  span.textContent = '';
-  span.appendChild(input);
-  input.focus();
-
-  let saved = false;
-
-  function save() {
-    if (saved) return;
-    saved = true;
-    const t = tasks.find(t => t.id === taskId);
-    if (t && input.value) {
-      t.due = input.value;
+  window.TNPicker.openDatePopover(span, {
+    value: span.dataset.due || '',
+    allowClear: true,
+    title: 'Due date',
+    onPick: v => {
+      const t = tasks.find(t => t.id === taskId);
+      if (!t || (t.due || '') === v) return;
+      t.due = v || null;
       saveTasks();
+      renderBoard();
+      if (activeView === 'calendar') renderCalendar();
+      if (activeView === 'plan') renderPlan();
+    },
+  });
+}
+
+// ── Edit a task in place ──────────────────────────────────
+// Double-click a task's name or notes (on the board or a floating card) and
+// they turn into typing boxes right on the card. Enter or clicking away saves,
+// Esc cancels. An empty name is not allowed (it goes back to the old one).
+document.addEventListener('dblclick', e => {
+  const body = e.target.closest('.card-body');
+  if (!body || body.classList.contains('is-editing')) return;
+  if (e.target.closest('input, button, .card-due')) return;
+  const holder = body.closest('[data-task-id]');
+  if (!holder) return;
+  e.preventDefault();
+  window.getSelection()?.removeAllRanges();          // double-click selects a word; clear it
+  startTaskEdit(body, holder.dataset.taskId, e.target.closest('.card-notes') ? 'notes' : 'name');
+});
+
+function startTaskEdit(body, taskId, focusWhich) {
+  const t = tasks.find(x => String(x.id) === String(taskId));
+  if (!t) return;
+  body.classList.add('is-editing');
+  const titleEl = body.querySelector('.card-title');
+  const notesEl = body.querySelector('.card-notes');
+
+  const nameIn = document.createElement('input');
+  nameIn.type = 'text';
+  nameIn.className = 'card-edit-name';
+  nameIn.value = t.name;
+  nameIn.maxLength = 300;
+  nameIn.setAttribute('aria-label', 'Task name');
+
+  const notesIn = document.createElement('input');
+  notesIn.type = 'text';
+  notesIn.className = 'card-edit-notes';
+  notesIn.value = t.notes || '';
+  notesIn.placeholder = 'Notes (optional)…';
+  notesIn.maxLength = 1000;
+  notesIn.setAttribute('aria-label', 'Notes');
+
+  titleEl.replaceWith(nameIn);
+  if (notesEl) notesEl.replaceWith(notesIn);
+  else (body.querySelector('.card-meta') || nameIn).after(notesIn);
+
+  const target = focusWhich === 'notes' ? notesIn : nameIn;
+  target.focus();
+  target.setSelectionRange(target.value.length, target.value.length);
+
+  let finished = false;
+  // A click or tap ANYWHERE else (even the empty board, which doesn't move
+  // the typing focus) closes the boxes and keeps what was typed.
+  const clickedAway = ev => { if (!body.contains(ev.target)) finish(true); };
+  document.addEventListener('pointerdown', clickedAway, true);
+  function finish(save) {
+    if (finished) return;
+    finished = true;
+    document.removeEventListener('pointerdown', clickedAway, true);
+    if (save) {
+      const name = nameIn.value.trim();
+      const notes = notesIn.value.trim();
+      if (name && (name !== t.name || notes !== (t.notes || ''))) {
+        t.name = name;
+        t.notes = notes;
+        saveTasks();
+      }
     }
     renderBoard();
+    if (activeView === 'calendar') renderCalendar();
+    if (activeView === 'plan') renderPlan();
   }
-  function cancel() {
-    if (saved) return;
-    saved = true;
-    renderBoard();
-  }
-
-  input.addEventListener('change', save);
-  input.addEventListener('blur', () => setTimeout(cancel, 150));
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Enter')  { e.preventDefault(); save(); }
-    if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+  [nameIn, notesIn].forEach(inp => {
+    inp.addEventListener('keydown', ev => {
+      ev.stopPropagation();                            // don't trigger board shortcuts while typing
+      if (ev.key === 'Enter')  { ev.preventDefault(); finish(true); }
+      if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+    });
+    inp.addEventListener('pointerdown', ev => ev.stopPropagation()); // typing box, not a drag handle
+    // Clicking away saves — but moving between the two boxes (Tab) doesn't
+    inp.addEventListener('blur', () => setTimeout(() => {
+      if (!body.contains(document.activeElement)) finish(true);
+    }, 0));
   });
 }
 
@@ -2239,9 +2366,11 @@ function handleCheck(id) {
     if (s.devMode) { pendingReflectId = id; openReflection(t); }
   } else {
     t.completedAt = null;
+    const doneMins = (t.piecesDone || []).reduce((s, p) => s + (p.mins || 0), 0);
+    if (doneMins >= (t.estimatedMins || 60)) t.piecesDone = [];
   }
   saveTasks(); renderBoard();
-  if (t.done) playDoneAnimation(id);
+  if (t.done) playDoneAnimation(id); else playUndoAnimation(id);
   if (activeView === 'plan') renderPlan();
   if (t.done) midnightNoticedTick();   // she looks up when you finish something
   midnightRelayout();                  // the card moved, so her map changed
@@ -2249,6 +2378,19 @@ function handleCheck(id) {
 
 // The board re-draws when a task is checked, so the freshly drawn card plays
 // the "finished" animation once: checkbox pops → line draws across → card fades.
+// Unchecking plays it backwards: checkbox pops → card brightens back up →
+// the line pulls back from right to left.
+function playUndoAnimation(id) {
+  document.querySelectorAll(`.card-checkbox[data-id="${id}"]`).forEach(cb => {
+    const card = cb.closest('.kanban-card');
+    if (!card) return;
+    card.classList.add('just-undone');
+    card.addEventListener('animationend', e => {
+      if (e.target === card) card.classList.remove('just-undone');
+    });
+  });
+}
+
 function playDoneAnimation(id) {
   document.querySelectorAll(`.card-checkbox[data-id="${id}"]`).forEach(cb => {
     const card = cb.closest('.kanban-card');
@@ -2523,7 +2665,7 @@ function renderRankedList() {
   const incomplete = tasks.filter(t => !t.done && t.due);
 
   if (!incomplete.length) {
-    content.innerHTML = `<div class="plan-empty">🎉 All caught up!<br><br>Add some tasks with due dates and they'll appear here, ranked by what to do first.</div>`;
+    content.innerHTML = `<div class="plan-empty">All caught up!<br><br>Add some tasks with due dates and they'll appear here, ranked by what to do first.</div>`;
     return;
   }
 
@@ -2538,26 +2680,69 @@ function renderRankedList() {
     const stars = t.difficulty ? starsHtml(t.difficulty) : '';
     const est   = t.estimatedMins ? fmtMins(t.estimatedMins) : '';
     return `
-      <div class="priority-card">
+      <div class="priority-card" data-task-id="${escHtml(String(t.id))}">
+        <input type="checkbox" class="card-checkbox priority-check" style="--subject-color:${subj.color}"
+               data-id="${escHtml(String(t.id))}" aria-label="${escHtml(t.name)} done" />
         <span class="priority-rank">#${i+1}</span>
         <div class="priority-badge">
-          <span class="priority-emoji">${lbl.emoji}</span>
           <span class="priority-label ${lbl.cls}">${lbl.text}</span>
         </div>
         <div class="priority-body">
-          <div class="priority-title">${escHtml(t.name)}</div>
+          <div class="priority-title"><span class="card-title-text">${escHtml(t.name)}</span></div>
           <div class="priority-meta">
             <span class="priority-subject" style="background:${subj.color}">${escHtml(subj.label)}</span>
             ${t.due ? `<span class="priority-due ${due.cls}">${due.text}</span>` : ''}
           </div>
           <div class="priority-details">
-            ${est   ? `<span class="priority-time">⏱ ${est}</span>` : ''}
+            ${est   ? `<span class="priority-time">${tnIcon('clock')} ${est}</span>` : ''}
             ${stars ? `<span class="priority-stars">${stars}</span>` : ''}
           </div>
         </div>
         <span class="priority-score">${t.score}</span>
       </div>`;
   }).join('');
+
+  // Checking here finishes the whole task: play the finish animation, then
+  // it leaves the list (and is checked off on the board too).
+  content.querySelectorAll('.priority-check').forEach(cb => {
+    cb.addEventListener('change', () => {
+      if (!cb.checked) return;
+      cb.disabled = true;
+      const card = cb.closest('.priority-card');
+      card.classList.add('just-done');
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(() => handleCheck(cb.dataset.id), reduce ? 150 : 850);
+    });
+  });
+}
+
+// Daily Schedule checkbox: finish (or un-finish) one part of a task. When
+// every part's time is done, the whole task is checked off everywhere.
+function togglePlanPiece(cb) {
+  const t = tasks.find(x => String(x.id) === cb.dataset.taskId);
+  if (!t) return;
+  const pieces = [...(t.piecesDone || [])];
+  if (cb.checked) {
+    pieces.push({ day: cb.dataset.day, mins: parseInt(cb.dataset.mins) || 0 });
+    t.piecesDone = pieces;
+    const doneMins = pieces.reduce((s, p) => s + (p.mins || 0), 0);
+    if (!t.done && doneMins >= (t.estimatedMins || 60)) {
+      handleCheck(t.id);                 // last part → whole task done (saves + redraws)
+    } else {
+      saveTasks(); renderBoard(); renderPlan();
+    }
+    const card = document.querySelector(
+      `.schedule-check[data-task-id="${CSS.escape(String(t.id))}"][data-day="${cb.dataset.day}"]:checked`)?.closest('.schedule-task');
+    card?.classList.add('just-done');
+  } else {
+    pieces.splice(parseInt(cb.dataset.doneIdx), 1);
+    t.piecesDone = pieces;
+    if (t.done) { t.done = false; t.completedAt = null; }
+    saveTasks(); renderBoard(); renderPlan();
+    const card = document.querySelector(
+      `.schedule-check[data-task-id="${CSS.escape(String(t.id))}"][data-day="${cb.dataset.day}"]:not(:checked)`)?.closest('.schedule-task');
+    card?.classList.add('just-undone');
+  }
 }
 
 // ── Daily Schedule ────────────────────────────────────────
@@ -2567,7 +2752,11 @@ function buildDailySchedule() {
   const sMap       = subjectMap();
   const evMap      = eventsByDay();
   const incomplete = tasks.filter(t => !t.done && t.due);
-  if (!incomplete.length) return [];
+  // Parts checked off in the Plan stay on their day (crossed out), even once
+  // the whole task is finished — so checking something never makes it vanish.
+  const todayKey   = fmtDate(new Date());
+  const withDone   = tasks.filter(t => t.due && (t.piecesDone || []).some(p => p.day >= todayKey));
+  if (!incomplete.length && !withDone.length) return [];
 
   // Only schedule up to 75% of available time — leaves breathing room.
   const BUFFER = 0.75;
@@ -2578,7 +2767,7 @@ function buildDailySchedule() {
   const now      = new Date();
   const today    = new Date(now); today.setHours(0,0,0,0);
   const todayStr = fmtDate(today);
-  const maxDue   = new Date(incomplete.reduce((m, t) => t.due > m ? t.due : m, todayStr) + 'T00:00:00');
+  const maxDue   = new Date([...incomplete, ...withDone].reduce((m, t) => t.due > m ? t.due : m, todayStr) + 'T00:00:00');
   // Always build at least 7 days ahead so tasks whose window already passed
   // today can be rescheduled to an upcoming day.
   const buildEnd = new Date(Math.max(maxDue.getTime(), today.getTime() + 7 * 86400000));
@@ -2615,8 +2804,12 @@ function buildDailySchedule() {
   // Sort: soonest due first, then highest priority score. Tasks where the
   // person chose "all at once" or their own days go first, so the automatic
   // spread fills in around their choices.
+  const doneMinsOf = t => (t.piecesDone || []).reduce((s, p) => s + (p.mins || 0), 0);
   const scored = incomplete
-    .map(t => ({ ...t, score: priorityScore(t, sMap[t.subject]), minsNeeded: t.estimatedMins || 60 }))
+    .map(t => ({ ...t, score: priorityScore(t, sMap[t.subject]),
+                 fullMins: t.estimatedMins || 60,
+                 minsNeeded: Math.max(0, (t.estimatedMins || 60) - doneMinsOf(t)) }))
+    .filter(t => t.minsNeeded > 0)
     .sort((a, b) => (planModeOf(b) !== 'auto') - (planModeOf(a) !== 'auto')
                  || a.due.localeCompare(b.due) || b.score - a.score);
 
@@ -2632,7 +2825,7 @@ function buildDailySchedule() {
       ...t,
       minsNeeded:    mins,   // this piece's minutes (keeps day totals correct)
       estimatedMins: mins,   // so the schedule shows this piece's time
-      fullMins:      t.minsNeeded,
+      fullMins:      t.fullMins ?? t.minsNeeded,
       partIndex,
       partCount,
       why,
@@ -2738,6 +2931,17 @@ function buildDailySchedule() {
     placeAll(sq.days, sq.pieces, t, 'tight');
   }
 
+  withDone.forEach(t => {
+    (t.piecesDone || []).forEach((p, k) => {
+      if (p.day < todayStr || !dayInfo[p.day]) return;
+      if (!taskDayMap[p.day]) taskDayMap[p.day] = [];
+      taskDayMap[p.day].push({ ...t, score: priorityScore(t, sMap[t.subject]),
+        minsNeeded: p.mins, estimatedMins: p.mins, fullMins: t.estimatedMins || 60,
+        pieceDone: true, doneIdx: k, why: '' });
+      dayInfo[p.day].scheduledMins += p.mins;
+    });
+  });
+
   for (const t of scored) {
     const mode = planModeOf(t);
 
@@ -2745,7 +2949,8 @@ function buildDailySchedule() {
     // still ahead. If they've all passed, TaskNest spreads it out instead.
     if (mode === 'custom') {
       const picked = [...new Set(t.planDays || [])].sort();
-      const left   = picked.filter(ds => ds >= todayStr && ds <= t.due && dayInfo[ds]);
+      const left   = picked.filter(ds => ds >= todayStr && ds <= t.due && dayInfo[ds]
+                                     && !(t.piecesDone || []).some(p => p.day === ds));
       if (left.length) {
         const pieces = evenPieces(t.minsNeeded, left.length);
         placeAll(left.slice(0, pieces.length), pieces, t,
@@ -2766,6 +2971,16 @@ function buildDailySchedule() {
     const pieces = evenPieces(t.minsNeeded, Math.max(1, Math.ceil(t.minsNeeded / pieceSizeFor(t))));
     spread(t, pieces, pieces.length > 1 ? 'spread' : '');
   }
+
+  // Number every task's parts in date order, counting parts finished on
+  // earlier days, so "Part 2 of 3" still makes sense after checking one off.
+  const partsByTask = {};
+  Object.keys(taskDayMap).sort().forEach(ds =>
+    taskDayMap[ds].forEach(e => (partsByTask[e.id] = partsByTask[e.id] || []).push(e)));
+  Object.values(partsByTask).forEach(list => {
+    const pastDone = (list[0].piecesDone || []).filter(p => p.day < todayStr || !dayInfo[p.day]).length;
+    list.forEach((e, i) => { e.partIndex = pastDone + i + 1; e.partCount = pastDone + list.length; });
+  });
 
   // Build final schedule in date order; skip days with nothing on them
   const schedule = [];
@@ -2793,7 +3008,8 @@ function buildDailySchedule() {
 function buildWorkDayMap() {
   const map = {};
   buildDailySchedule().forEach(({ date, tasks }) => {
-    if (tasks.length) map[date] = tasks;
+    const open = tasks.filter(t => !t.pieceDone);
+    if (open.length) map[date] = open;
   });
   return map;
 }
@@ -2840,8 +3056,8 @@ function renderDailySchedule() {
           <div class="schedule-task-name">${escHtml(e.title)}</div>
           <div class="schedule-task-meta">
             <span class="schedule-task-subject" style="background:${color}">${label}</span>
-            ${timeStr ? `<span class="schedule-task-time">🕐 ${timeStr}</span>` : ''}
-            ${durStr  ? `<span class="schedule-task-time">⏱ ${durStr}</span>`  : ''}
+            ${timeStr ? `<span class="schedule-task-time">${tnIcon('clock')} ${timeStr}</span>` : ''}
+            ${durStr  ? `<span class="schedule-task-time">${tnIcon('clock')} ${durStr}</span>`  : ''}
           </div>
         </div>`;
     }).join('');
@@ -2856,19 +3072,25 @@ function renderDailySchedule() {
       const fullHint = isPart && t.fullMins
         ? `<span class="schedule-task-full">${fmtMins(t.fullMins)} total</span>`
         : '';
-      const whyText = t.why && PLAN_WHY[t.why] ? PLAN_WHY[t.why](t.partCount) : '';
-      // Click (or Enter/Space) opens "Plan this task" for this task
+      const whyText = !t.pieceDone && t.why && PLAN_WHY[t.why] ? PLAN_WHY[t.why](t.partCount) : '';
+      const what    = isPart ? `Part ${t.partIndex} of ${t.partCount} of ${t.name}` : t.name;
+      // Checkbox finishes just this part. Clicking the rest of the card
+      // (or Enter/Space) opens "Plan this task".
       return `
-        <div class="schedule-task schedule-task-plannable ${isPart ? 'is-multiday' : ''}" style="--subject-color:${subj.color}"
+        <div class="schedule-task schedule-task-plannable ${isPart ? 'is-multiday' : ''} ${t.pieceDone ? 'is-piece-done' : ''}" style="--subject-color:${subj.color}"
              data-task-id="${escHtml(String(t.id))}" role="button" tabindex="0"
              aria-label="Plan ${escHtml(t.name)}: change which days it's on">
+          <input type="checkbox" class="schedule-check card-checkbox" style="--subject-color:${subj.color}"
+                 ${t.pieceDone ? 'checked' : ''} aria-label="${escHtml(what)} done"
+                 data-task-id="${escHtml(String(t.id))}" data-day="${date}" data-mins="${t.minsNeeded}"
+                 ${t.pieceDone ? `data-done-idx="${t.doneIdx}"` : ''} />
           <div class="schedule-task-main">
-            <div class="schedule-task-name">${escHtml(t.name)}${partHtml}</div>
+            <div class="schedule-task-name"><span class="card-title-text">${escHtml(t.name)}</span>${partHtml}</div>
             ${whyText ? `<div class="schedule-task-why">${whyText}</div>` : ''}
           </div>
           <div class="schedule-task-meta">
             <span class="schedule-task-subject" style="background:${subj.color}">${escHtml(subj.label)}</span>
-            ${t.estimatedMins ? `<span class="schedule-task-time">⏱ ${fmtMins(t.estimatedMins)}</span>` : ''}
+            ${t.estimatedMins ? `<span class="schedule-task-time">${tnIcon('clock')} ${fmtMins(t.estimatedMins)}</span>` : ''}
             ${fullHint}
           </div>
         </div>`;
@@ -2876,9 +3098,9 @@ function renderDailySchedule() {
 
     // Study-window divider: if there are events with known end times and also tasks to do
     const studyDivider = (evHtml && taskHtml && lastEventEnd)
-      ? `<div class="schedule-study-window">📚 Study time — after ${fmtTime(lastEventEnd)}</div>`
+      ? `<div class="schedule-study-window">${tnIcon('book')} Study time — after ${fmtTime(lastEventEnd)}</div>`
       : (evHtml && taskHtml)
-      ? `<div class="schedule-study-window">📚 Study time</div>`
+      ? `<div class="schedule-study-window">${tnIcon('book')} Study time</div>`
       : '';
 
     const allHtml = evHtml + studyDivider + taskHtml || `<p class="schedule-free">Free day — nothing scheduled</p>`;
@@ -2902,11 +3124,17 @@ function renderDailySchedule() {
   content.innerHTML = `
     <div class="schedule-header-row">
       <span style="font-size:12px;color:var(--muted)">Based on your available hours per day.</span>
-      <button class="schedule-settings-btn" id="scheduleSettingsBtn">⚙️ Edit Hours</button>
+      <button class="schedule-settings-btn" id="scheduleSettingsBtn">${tnIcon('gear')} Edit Hours</button>
     </div>
     ${rows}`;
 
   document.getElementById('scheduleSettingsBtn').addEventListener('click', openSettings);
+
+  content.querySelectorAll('.schedule-check').forEach(cb => {
+    cb.addEventListener('click', e => e.stopPropagation());     // don't open "Plan this task"
+    cb.addEventListener('keydown', e => e.stopPropagation());
+    cb.addEventListener('change', () => togglePlanPiece(cb));
+  });
 
   content.querySelectorAll('.schedule-task-plannable').forEach(el => {
     el.addEventListener('click', () => openPlanTask(el.dataset.taskId, el));
@@ -3216,23 +3444,19 @@ function renderMonthly() {
         }));
         const items = [...dueItems, ...workItems, ...eventItems];
 
+        // Every day is the same size: up to 3 items fit; past that, 2 items
+        // and a "+N more" line (click the day to see them all).
+        const shown = items.length > 3 ? items.slice(0, 2) : items;
+        const more  = items.length - shown.length;
         let innerHtml = '';
-        if (items.length > 0 && items.length <= 3) {
-          innerHtml = `<div class="day-chips">${items.map(it => {
+        if (items.length) {
+          innerHtml = `<div class="day-chips">${shown.map(it => {
             if (it.type === 'work')
-              return `<div class="day-chip day-chip-work" style="color:${it.color};border-color:${it.color}" title="Study: ${escHtml(it.name)}">✏ ${escHtml(it.name)}</div>`;
+              return `<div class="day-chip day-chip-work" style="color:${it.color};border-color:${it.color}" title="Study: ${escHtml(it.name)}">${escHtml(it.name)}</div>`;
             if (it.done)
               return `<div class="day-chip day-chip-done" style="background:${it.color}" title="Completed: ${escHtml(it.name)}">✓ ${escHtml(it.name)}</div>`;
             return `<div class="day-chip" style="background:${it.color}" title="${escHtml(it.name)}">${escHtml(it.name)}</div>`;
-          }).join('')}</div>`;
-        } else if (items.length > 3) {
-          innerHtml = `<div class="day-dots">${items.map(it => {
-            if (it.type === 'work')
-              return `<div class="day-dot day-dot-work" style="border-color:${it.color}" title="Study: ${escHtml(it.name)}"></div>`;
-            if (it.done)
-              return `<div class="day-dot day-dot-done" style="border-color:${it.color}" title="✓ Completed: ${escHtml(it.name)}"></div>`;
-            return `<div class="day-dot" style="background:${it.color}" title="${escHtml(it.name)}"></div>`;
-          }).join('')}</div>`;
+          }).join('')}${more ? `<div class="day-more">+${more} more</div>` : ''}</div>`;
         }
 
         return `<div class="cal-day ${other?'other-month':''} ${date===today?'today':''} ${date===selectedDay?'selected':''}" data-date="${date}">
@@ -3293,7 +3517,7 @@ function renderWeekly() {
             const s = sMap[t.subject] || { color:'#aaa', label: t.subject };
             return `<div class="weekly-item weekly-item-work">
               <div class="weekly-item-dot weekly-item-dot-work" style="border-color:${s.color}"></div>
-              <span class="weekly-item-name" title="Study: ${escHtml(t.name)}">✏ ${escHtml(t.name)}</span>
+              <span class="weekly-item-name" title="Study: ${escHtml(t.name)}">${escHtml(t.name)}</span>
               <span class="weekly-item-badge weekly-item-badge-work" style="color:${s.color};border-color:${s.color}">${escHtml(s.label)}</span>
             </div>`;
           }),
@@ -3364,7 +3588,7 @@ function showDayDetail(dateStr) {
 
     const meta = [];
     meta.push(`<span class="detail-badge" style="border-left:3px solid ${s.color}">${escHtml(s.label)}</span>`);
-    if (t.estimatedMins) meta.push(`<span class="detail-badge">⏱ ${t.estimatedMins >= 60 ? (t.estimatedMins/60 % 1 === 0 ? t.estimatedMins/60 + 'h' : (t.estimatedMins/60).toFixed(1) + 'h') : t.estimatedMins + ' min'}</span>`);
+    if (t.estimatedMins) meta.push(`<span class="detail-badge">${tnIcon('clock')} ${t.estimatedMins >= 60 ? (t.estimatedMins/60 % 1 === 0 ? t.estimatedMins/60 + 'h' : (t.estimatedMins/60).toFixed(1) + 'h') : t.estimatedMins + ' min'}</span>`);
     if (t.difficulty) meta.push(`<span class="detail-stars">${'★'.repeat(t.difficulty)}${'☆'.repeat(5-t.difficulty)}</span>`);
     if (t.done) meta.push(`<span class="detail-badge" style="color:#16a34a;border-color:#bbf7d0">✓ Done</span>`);
     if (subs.length) meta.push(`<span class="detail-badge">☰ ${subsDone}/${subs.length} steps</span>`);
@@ -3386,8 +3610,8 @@ function showDayDetail(dateStr) {
     const s = sMap[t.subject] || { label: t.subject, color: '#aaa' };
     const meta = [];
     meta.push(`<span class="detail-badge" style="border-left:3px solid ${s.color}">${escHtml(s.label)}</span>`);
-    meta.push(`<span class="detail-badge">📅 Due ${prettyDate(t.due)}</span>`);
-    if (t.estimatedMins) meta.push(`<span class="detail-badge">⏱ ${fmtMins(t.estimatedMins)}</span>`);
+    meta.push(`<span class="detail-badge">${tnIcon('calendar')} Due ${prettyDate(t.due)}</span>`);
+    if (t.estimatedMins) meta.push(`<span class="detail-badge">${tnIcon('clock')} ${fmtMins(t.estimatedMins)}</span>`);
     if (t.difficulty) meta.push(`<span class="detail-stars">${'★'.repeat(t.difficulty)}${'☆'.repeat(5-t.difficulty)}</span>`);
     return `
       <div class="detail-card detail-card-study">
@@ -3407,8 +3631,8 @@ function showDayDetail(dateStr) {
     const meta = [];
     meta.push(`<span class="detail-badge event-badge" style="background:${color}">${escHtml(typeLabel)}</span>`);
     const evEnd = eventEndTimeStr(e);
-    if (e.startTime) meta.push(`<span class="detail-badge">🕐 ${fmtTimeRange(e.startTime, evEnd)}</span>`);
-    else if (effectiveDuration(e)) meta.push(`<span class="detail-badge">⏱ ${fmtMins(effectiveDuration(e))}</span>`);
+    if (e.startTime) meta.push(`<span class="detail-badge">${tnIcon('clock')} ${fmtTimeRange(e.startTime, evEnd)}</span>`);
+    else if (effectiveDuration(e)) meta.push(`<span class="detail-badge">${tnIcon('clock')} ${fmtMins(effectiveDuration(e))}</span>`);
 
     return `
       <div class="detail-card" data-event-id="${e.id}">
@@ -3419,8 +3643,8 @@ function showDayDetail(dateStr) {
           ${e.notes ? `<div class="detail-card-notes">${escHtml(e.notes)}</div>` : ''}
         </div>
         <div class="detail-event-actions">
-          <button class="detail-event-btn edit-event-btn" data-id="${e.id}" title="Edit">✏️</button>
-          <button class="detail-event-btn danger delete-event-btn" data-id="${e.id}" title="Delete">🗑</button>
+          <button class="detail-event-btn edit-event-btn" data-id="${e.id}" title="Edit" aria-label="Edit">${tnIcon('edit')}</button>
+          <button class="detail-event-btn danger delete-event-btn" data-id="${e.id}" title="Delete" aria-label="Delete">${tnIcon('trash')}</button>
         </div>
       </div>`;
   }).join('');
@@ -3429,10 +3653,10 @@ function showDayDetail(dateStr) {
   let combinedHtml = '';
   if (taskHtml && studyHtml) {
     combinedHtml =
-      `<div class="detail-section-label">📅 Due today</div>${taskHtml}` +
-      `<div class="detail-section-label">✏ Study plan</div>${studyHtml}`;
+      `<div class="detail-section-label">${tnIcon('calendar')} Due today</div>${taskHtml}` +
+      `<div class="detail-section-label">${tnIcon('book')} Study plan</div>${studyHtml}`;
   } else if (studyHtml) {
-    combinedHtml = `<div class="detail-section-label">✏ Study plan</div>${studyHtml}`;
+    combinedHtml = `<div class="detail-section-label">${tnIcon('book')} Study plan</div>${studyHtml}`;
   } else {
     combinedHtml = taskHtml;
   }
@@ -3508,7 +3732,7 @@ function openEditEvent(id) {
   const seriesNote = document.getElementById('eventSeriesNote');
   if (ev.recurringGroupId) {
     const groupCount = events.filter(e => e.recurringGroupId === ev.recurringGroupId).length;
-    seriesNote.textContent = `🔁 This is one event in a repeating series (${groupCount} total). Changes here only apply to this date.`;
+    seriesNote.textContent = `This is one event in a repeating series (${groupCount} total). Changes here only apply to this date.`;
     seriesNote.classList.remove('hidden');
   } else {
     seriesNote.classList.add('hidden');
@@ -3658,7 +3882,7 @@ function renderColumnsList() {
       <input type="color" class="color-picker col-edit-color" value="${col.color}" data-id="${col.id}" style="width:34px;height:32px;flex-shrink:0" />
       <input type="text"  class="col-edit-name" value="${escHtml(col.label)}" data-id="${col.id}" placeholder="Column name" />
       <button class="btn-save col-save-btn" data-id="${col.id}">Save</button>
-      <button class="btn-icon danger col-delete-btn" data-id="${col.id}" title="Delete column">🗑️</button>
+      <button class="btn-icon danger col-delete-btn" data-id="${col.id}" title="Delete column" aria-label="Delete column">${tnIcon('trash')}</button>
     </div>
   `).join('');
 
@@ -3741,8 +3965,8 @@ function renderClassesList() {
         <span class="class-day-badge" style="background:${columns.find(c=>c.id===s.day)?.color||'#999'}">${escHtml(columns.find(c=>c.id===s.day)?.label||s.day)}</span>
         <span class="class-task-count">${count} task${count!==1?'s':''}</span>
         <div class="class-actions">
-          <button class="btn-icon edit-class-btn" data-id="${s.id}" title="Edit">✏️</button>
-          <button class="btn-icon danger delete-class-btn" data-id="${s.id}" title="Delete">🗑️</button>
+          <button class="btn-icon edit-class-btn" data-id="${s.id}" title="Edit" aria-label="Edit">${tnIcon('edit')}</button>
+          <button class="btn-icon danger delete-class-btn" data-id="${s.id}" title="Delete" aria-label="Delete">${tnIcon('trash')}</button>
         </div>
       </div>`;
   }).join('');
@@ -4127,106 +4351,67 @@ document.querySelectorAll('.customize-font-pill').forEach(pill =>
 document.getElementById('openCustomize').addEventListener('click', toggleCustomizeMode);
 document.getElementById('closeCustomizePanel').addEventListener('click', toggleCustomizeMode);
 
-// Pill color picker — changes the main accent color (pill + top border)
-function openColumnMainColorPicker(colId, pillEl) {
+// Column colors — one small window with both choices (the letter badge that
+// used to open "Column color" is gone, so it lives here now):
+//   • Column color: the colored line on top (and the tint follows it)
+//   • Background tint: a different background shade, or none
+function openColumnColors(colId, btn) {
   const col = columns.find(c => c.id === colId);
   if (!col) return;
-
   document.querySelectorAll('.col-tint-popup').forEach(p => p.remove());
 
-  const colEl = pillEl.closest('.board-column');
+  const colEl = btn.closest('.board-column');
+  const tintOf = () => col.tint === 'none' ? col.color : (col.tint || col.color);
   const popup = document.createElement('div');
   popup.className = 'col-tint-popup';
   popup.innerHTML = `
-    <div class="col-tint-popup-label">Column color</div>
-    <input type="color" class="col-tint-input" value="${col.color}" />
-  `;
-
-  const rect = pillEl.getBoundingClientRect();
+    <label class="col-tint-popup-label">Column color
+      <input type="color" class="col-tint-input col-main-input" value="${col.color}" />
+    </label>
+    <label class="col-tint-popup-label">Background tint
+      <input type="color" class="col-tint-input col-bg-input" value="${tintOf()}" />
+    </label>
+    <button type="button" class="col-tint-reset-btn">Remove tint</button>`;
+  const rect = btn.getBoundingClientRect();
   popup.style.top  = (rect.bottom + 8) + 'px';
-  popup.style.left = rect.left + 'px';
+  popup.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 200)) + 'px';
   document.body.appendChild(popup);
 
-  const colorInput = popup.querySelector('.col-tint-input');
-
-  colorInput.addEventListener('input', e => {
-    const c = e.target.value;
-    col.color = c;
-    col.tint  = undefined;
-    pillEl.style.background = c;
-    const swatchBtn = colEl?.querySelector('.customize-col-color-btn');
-    if (swatchBtn) swatchBtn.style.background = c;
-    if (colEl) {
-      colEl.style.setProperty('--col-accent', c);
-      colEl.style.setProperty('--col-tint', c);
-    }
+  const mainIn = popup.querySelector('.col-main-input');
+  const bgIn   = popup.querySelector('.col-bg-input');
+  mainIn.addEventListener('input', e => {
+    col.color = e.target.value;
+    if (col.tint !== 'none') col.tint = undefined;     // tint follows the color unless removed
+    btn.style.background = col.color;
+    bgIn.value = tintOf();
+    colEl?.style.setProperty('--col-accent', col.color);
+    if (col.tint !== 'none') colEl?.style.setProperty('--col-tint', col.color);
   });
-
-  colorInput.addEventListener('change', () => saveColumns());
-
-  function onOutsideClick(e) {
-    if (!popup.contains(e.target) && e.target !== pillEl) {
-      popup.remove();
-      saveColumns();
-      renderBoard();
-      if (activeView === 'calendar') renderLegend();
-      document.removeEventListener('mousedown', onOutsideClick, true);
-    }
-  }
-  setTimeout(() => document.addEventListener('mousedown', onOutsideClick, true), 0);
-}
-
-// Column color picker — visible popup with a real color input + reset button
-function openColumnColorPicker(colId, swatchBtn) {
-  const col = columns.find(c => c.id === colId);
-  if (!col) return;
-
-  // Close any existing popup first
-  document.querySelectorAll('.col-tint-popup').forEach(p => p.remove());
-
-  const colEl = swatchBtn.closest('.board-column');
-  const popup = document.createElement('div');
-  popup.className = 'col-tint-popup';
-  const currentTint = col.tint === 'none' ? col.color : (col.tint || col.color);
-  popup.innerHTML = `
-    <div class="col-tint-popup-label">Column tint color</div>
-    <input type="color" class="col-tint-input" value="${currentTint}" />
-    <button class="col-tint-reset-btn">Remove tint</button>
-  `;
-
-  // Position popup below the swatch button
-  const rect = swatchBtn.getBoundingClientRect();
-  popup.style.top  = (rect.bottom + 8) + 'px';
-  popup.style.left = rect.left + 'px';
-  document.body.appendChild(popup);
-
-  const colorInput = popup.querySelector('.col-tint-input');
-  const resetBtn   = popup.querySelector('.col-tint-reset-btn');
-
-  colorInput.addEventListener('input', e => {
+  bgIn.addEventListener('input', e => {
     col.tint = e.target.value;
-    swatchBtn.style.background = col.tint;
-    if (colEl) colEl.style.setProperty('--col-tint', col.tint);
+    colEl?.style.setProperty('--col-tint', col.tint);
   });
-
-  colorInput.addEventListener('change', () => saveColumns());
-
-  resetBtn.addEventListener('click', () => {
+  [mainIn, bgIn].forEach(i => i.addEventListener('change', () => saveColumns()));
+  popup.querySelector('.col-tint-reset-btn').addEventListener('click', () => {
     col.tint = 'none';
-    swatchBtn.style.background = col.color;
-    if (colEl) colEl.style.setProperty('--col-tint', 'transparent');
-    saveColumns();
-    popup.remove();
+    colEl?.style.setProperty('--col-tint', 'transparent');
+    close();
   });
 
-  // Close when clicking outside
-  function onOutsideClick(e) {
-    if (!popup.contains(e.target) && e.target !== swatchBtn) {
-      popup.remove();
-      document.removeEventListener('mousedown', onOutsideClick, true);
-    }
+  function close() {
+    popup.remove();
+    document.removeEventListener('mousedown', onOutside, true);
+    document.removeEventListener('keydown', onEsc, true);
+    saveColumns();
+    renderBoard();
+    if (activeView === 'calendar') renderLegend();
   }
-  setTimeout(() => document.addEventListener('mousedown', onOutsideClick, true), 0);
+  function onOutside(e) { if (!popup.contains(e.target) && e.target !== btn) close(); }
+  function onEsc(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+  setTimeout(() => {
+    document.addEventListener('mousedown', onOutside, true);
+    document.addEventListener('keydown', onEsc, true);
+  }, 0);
 }
 
 // ── Firebase Auth + Init ──────────────────────────────────
@@ -4303,7 +4488,7 @@ async function loadUserData() {
     });
 
     // Save boards meta + settings to user doc
-    boardsMeta = [{ id: boardId, name: 'My Board', emoji: '📚', createdAt: Date.now() }];
+    boardsMeta = [{ id: boardId, name: 'My Board', emoji: '', createdAt: Date.now() }];
     await setDoc(ref, {
       boardsMeta,
       settings: d.settings || lsSettings || { ...DEFAULT_SETTINGS, dailyHours: { ...DEFAULT_SETTINGS.dailyHours } },
@@ -4398,7 +4583,7 @@ async function openBoard(boardId) {
   // Update board name in header
   const meta = boardsMeta.find(b => b.id === boardId);
   const nameEl = document.getElementById('currentBoardName');
-  if (nameEl && meta) nameEl.textContent = `${meta.emoji} ${meta.name}`;
+  if (nameEl && meta) nameEl.textContent = boardLabel(meta);
 
   // Switch views: hide home, show board UI
   document.getElementById('homeView').classList.add('hidden');
@@ -4487,7 +4672,7 @@ function boardStatLabel(s) {
   if (today)   return { text: `${today} due today`,       cls: 'soon' };
   if (week)    return { text: `${week} due this week`,    cls: '' };
   if (s.open)  return { text: `${s.open} to do`,          cls: '' };
-  return { text: 'All caught up ✨',                       cls: 'clear' };
+  return { text: 'All caught up',                       cls: 'clear' };
 }
 
 function paintBoardStats() {
@@ -4540,10 +4725,10 @@ function renderHomeScreen() {
     }
     card.innerHTML = `
       <div class="home-board-actions">
-        <button class="home-board-action-btn home-board-edit" title="Edit board" data-board-id="${board.id}">✏️</button>
-        <button class="home-board-action-btn home-board-delete" title="Delete board" data-board-id="${board.id}">🗑️</button>
+        <button class="home-board-action-btn home-board-edit" title="Edit board" aria-label="Edit board" data-board-id="${board.id}">${tnIcon('edit')}</button>
+        <button class="home-board-action-btn home-board-delete" title="Delete board" aria-label="Delete board" data-board-id="${board.id}">${tnIcon('trash')}</button>
       </div>
-      <div class="home-board-emoji">${escHtml(board.emoji || '📋')}</div>
+      <div class="home-board-emoji${boardEmoji(board) ? '' : ' is-icon'}">${boardEmoji(board) ? escHtml(boardEmoji(board)) : tnIcon('board', 40)}</div>
       <div class="home-board-name">${escHtml(board.name)}</div>
       <div class="home-board-stat"></div>
     `;
@@ -4595,12 +4780,12 @@ function renderHomeGreeting() {
   const g = greetingLine();
   // The emoji goes in its own span — most emoji glyphs carry almost no right
   // side-bearing, so a plain space renders too tight against the text.
-  el.innerHTML = `<span class="home-greeting-emoji">${escHtml(g.emoji)}</span>${escHtml(g.text)}`;
+  el.innerHTML = `<span class="home-greeting-emoji">${tnIcon(g.emoji, 22)}</span>${escHtml(g.text)}`;
 }
 
 async function createNewBoard() {
   const boardId = genId();
-  const meta = { id: boardId, name: 'New Board', emoji: '📋', createdAt: Date.now() };
+  const meta = { id: boardId, name: 'New Board', emoji: '', createdAt: Date.now() };
   boardsMeta.push(meta);
   await saveBoardsMeta();
   await openBoard(boardId);
@@ -4610,7 +4795,7 @@ async function createNewBoard() {
     meta.name = newName.trim();
     await saveBoardsMeta();
     const nameEl = document.getElementById('currentBoardName');
-    if (nameEl) nameEl.textContent = `${meta.emoji} ${meta.name}`;
+    if (nameEl) nameEl.textContent = boardLabel(meta);
   }
 }
 
@@ -4633,7 +4818,7 @@ function openBoardEdit(boardId) {
   editingBoardId  = boardId;
   editingBoardHex = board.color || '';
   document.getElementById('boardEditName').value  = board.name  || '';
-  document.getElementById('boardEditEmoji').value = board.emoji || '';
+  document.getElementById('boardEditEmoji').value = boardEmoji(board);
   renderBoardColorRow();
   document.getElementById('boardEditOverlay').classList.remove('hidden');
   document.getElementById('boardEditName').focus();
@@ -4659,7 +4844,8 @@ document.getElementById('boardEditForm')?.addEventListener('submit', async e => 
   const name = document.getElementById('boardEditName').value.trim();
   if (!name) return;                                   // the field is required anyway
   board.name  = name;
-  board.emoji = document.getElementById('boardEditEmoji').value.trim() || '📋';
+  board.emoji = document.getElementById('boardEditEmoji').value.trim();   // empty = no emoji
+  board.emojiChosen = !!board.emoji;
   // Empty string means "no colour" — drop the key rather than storing "".
   if (editingBoardHex) board.color = editingBoardHex; else delete board.color;
 
@@ -4669,7 +4855,7 @@ document.getElementById('boardEditForm')?.addEventListener('submit', async e => 
 
   // The header shows the name too, if this board happens to be open.
   const nameEl = document.getElementById('currentBoardName');
-  if (nameEl && currentBoardId === board.id) nameEl.textContent = `${board.emoji} ${board.name}`;
+  if (nameEl && currentBoardId === board.id) nameEl.textContent = boardLabel(board);
 });
 
 document.getElementById('closeBoardEdit')?.addEventListener('click', closeBoardEdit);
@@ -4982,7 +5168,7 @@ pwForm.addEventListener('submit', async e => {
     await updatePassword(currentUser, next);
     pwForm.reset();
     updatePwChangeMeter();
-    showPwChangeMsg('✅ Password changed! Use your new one next time you sign in.', true);
+    showPwChangeMsg('Password changed! Use your new one next time you sign in.', true);
   } catch (err) {
     const msgs = {
       'auth/wrong-password':     "Your current password isn't right. Try again.",
