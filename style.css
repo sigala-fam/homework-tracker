@@ -379,6 +379,21 @@ body {
   background: var(--border); flex-shrink: 0;
 }
 
+/* Smooth greeting: items drift in one by one when a board opens, and a
+   changed message cross-fades instead of snapping. */
+@keyframes status-in   { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes status-out  { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
+.status-enter { animation: status-in 0.45s cubic-bezier(.2,.7,.3,1) both; }
+.status-line .status-enter:nth-child(1) { animation-delay: 0.05s; }
+.status-line .status-enter:nth-child(2) { animation-delay: 0.2s; }
+.status-line .status-enter:nth-child(3) { animation-delay: 0.3s; }
+.status-swap-out { animation: status-out 0.18s ease-in both; }
+.status-swap-in  { animation: status-in 0.3s cubic-bezier(.2,.7,.3,1) both; }
+.status-item { transition: color 0.3s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .status-enter, .status-swap-out, .status-swap-in { animation: none; }
+}
+
 /* ══════════════════════════════
    BOARD VIEW
 ══════════════════════════════ */

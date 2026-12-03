@@ -534,10 +534,43 @@ function renderStatusLine() {
     msg = `You're all caught up!`;
   }
 
-  el.innerHTML =
-    `<span class="status-item">${escHtml(greetingText)}</span>` +
-    `<span class="status-dot"></span>` +
-    `<span class="status-item${urgent ? ' status-urgent' : ''}">${msg}</span>`;
+  const parts = [
+    { cls: 'status-item', html: escHtml(greetingText) },
+    { cls: 'status-item' + (urgent ? ' status-urgent' : ''), html: msg },
+  ];
+  const items = el.querySelectorAll('.status-item');
+
+  // First paint after opening a board: the greeting, dot and message float
+  // in one after another instead of popping up all at once.
+  if (el.dataset.enter === '1' || items.length !== 2) {
+    delete el.dataset.enter;
+    el.innerHTML =
+      `<span class="${parts[0].cls} status-enter">${parts[0].html}</span>` +
+      `<span class="status-dot status-enter"></span>` +
+      `<span class="${parts[1].cls} status-enter">${parts[1].html}</span>`;
+    return;
+  }
+  // Later updates (checking off a task, the clock passing 5pm…): only the
+  // part that changed fades out and the new words fade back in.
+  items.forEach((span, i) => swapStatusItem(span, parts[i].cls, parts[i].html));
+}
+
+function swapStatusItem(span, cls, html) {
+  const target = span._statusNext || { cls: span.className.replace(/\s*status-(enter|swap-in|swap-out)/g, ''), html: span.innerHTML };
+  if (target.cls === cls && target.html === html) return;      // nothing new
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { span.className = cls; span.innerHTML = html; return; }
+  span._statusNext = { cls, html };
+  if (span._statusTimer) return;                    // already fading; it'll pick up the newest words
+  span.classList.remove('status-enter', 'status-swap-in');
+  span.classList.add('status-swap-out');
+  span._statusTimer = setTimeout(() => {
+    const next = span._statusNext;
+    span._statusTimer = null;
+    span._statusNext = null;
+    span.className = next.cls + ' status-swap-in';
+    span.innerHTML = next.html;
+  }, 180);
 }
 
 // ── View Switching ────────────────────────────────────────
@@ -4592,7 +4625,9 @@ async function openBoard(boardId) {
   playEntrance(boardViewEl, 'board-entering', 400);   // board rises into view
   document.getElementById('leaveBoardBtn').classList.remove('hidden');
   document.getElementById('viewNav').classList.remove('hidden');
-  document.getElementById('statusLine').classList.remove('hidden');
+  const statusLineEl = document.getElementById('statusLine');
+  statusLineEl.classList.remove('hidden');
+  statusLineEl.dataset.enter = '1';                  // greeting floats in on the next paint
   document.getElementById('currentBoardName').classList.remove('hidden');
 
   // Activate Board tab (in case we're returning to board from cal/plan)
