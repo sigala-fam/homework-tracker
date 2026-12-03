@@ -570,7 +570,7 @@ function swapStatusItem(span, cls, html) {
     span._statusNext = null;
     span.className = next.cls + ' status-swap-in';
     span.innerHTML = next.html;
-  }, 180);
+  }, 280);
 }
 
 // ── View Switching ────────────────────────────────────────

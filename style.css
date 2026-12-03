@@ -383,13 +383,13 @@ body {
    changed message cross-fades instead of snapping. */
 @keyframes status-in   { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes status-out  { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
-.status-enter { animation: status-in 0.45s cubic-bezier(.2,.7,.3,1) both; }
-.status-line .status-enter:nth-child(1) { animation-delay: 0.05s; }
-.status-line .status-enter:nth-child(2) { animation-delay: 0.2s; }
-.status-line .status-enter:nth-child(3) { animation-delay: 0.3s; }
-.status-swap-out { animation: status-out 0.18s ease-in both; }
-.status-swap-in  { animation: status-in 0.3s cubic-bezier(.2,.7,.3,1) both; }
-.status-item { transition: color 0.3s ease; }
+.status-enter { animation: status-in 0.7s cubic-bezier(.2,.7,.3,1) both; }
+.status-line .status-enter:nth-child(1) { animation-delay: 0.1s; }
+.status-line .status-enter:nth-child(2) { animation-delay: 0.35s; }
+.status-line .status-enter:nth-child(3) { animation-delay: 0.55s; }
+.status-swap-out { animation: status-out 0.28s ease-in both; }
+.status-swap-in  { animation: status-in 0.45s cubic-bezier(.2,.7,.3,1) both; }
+.status-item { transition: color 0.45s ease; }
 @media (prefers-reduced-motion: reduce) {
   .status-enter, .status-swap-out, .status-swap-in { animation: none; }
 }
@@ -4022,3 +4022,13 @@ body[data-boot="board"] .sk-board { display: flex; }
   .weekly-day-cell { padding: 10px 8px 10px 10px; }
   .weekly-day-name { font-size: 12.5px; }
 }
+
+/* Board card edit/delete buttons: same small outline icons as before, but
+   colored to contrast with the card (dark icons in light mode, light icons in
+   dark mode) so they're easy to spot on hover. Also appear on keyboard focus. */
+.home-board-card:focus-within .home-board-actions { opacity: 1; }
+.home-board-action-btn { color: var(--text); }
+[data-theme="dark"] .home-board-action-btn { color: #f3eee6; }
+.home-board-action-btn:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.home-board-delete:hover { color: #dc2626; background: rgba(220,38,38,0.12); }
+[data-theme="dark"] .home-board-delete:hover { color: #f87171; background: rgba(248,113,113,0.16); }
