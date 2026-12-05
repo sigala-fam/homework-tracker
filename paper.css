@@ -1,0 +1,299 @@
+/* ══════════════════════════════════════════════════════════
+   PAPER DESIGN (TaskNest 2.7, Dec 2026) — the default look.
+   Loaded after style.css. Choosing "Classic" in Customize → Design
+   switches this whole file off, bringing back the original design
+   exactly as it was in 2.6. So: new-look styles go HERE, not in
+   style.css (style.css = Classic + shared).
+══════════════════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════
+   SLIMMER BOARD (Dec 4, Milanote-style) — flat columns, subject
+   cards with a color stripe + bold title, tasks as checklist lines.
+   Titles use --title-font (Customize → Font; "Classic" = serif).
+══════════════════════════════════════════════════════════ */
+
+/* ── Columns: flat by default; "Tinted" (Customize) = the older look ── */
+.board-column {
+  background: var(--col-bg);
+  border-top: none;
+  border-radius: 10px;
+}
+.cols-tinted .board-column {
+  background: color-mix(in srgb, var(--col-tint, transparent) 18%, var(--col-bg));
+  border-top: 3px solid var(--col-accent, transparent);
+}
+.column-header,
+[data-theme="dark"] .column-header {
+  background: none;
+  padding: 16px 14px 10px;
+  position: relative;
+  border-radius: 10px 10px 0 0;
+}
+.column-title-row { justify-content: center; }
+.column-title {
+  font-family: var(--title-font, var(--font-family));
+  font-size: 20px; font-weight: 700; letter-spacing: -0.2px;
+  text-align: center; flex: 0 1 auto;
+  padding: 0 52px;             /* room for the buttons on the right */
+}
+.column-header-actions { position: absolute; top: 12px; right: 10px; margin-left: 0; }
+.column-body { gap: 8px; }
+
+/* ── Subject cards: color stripe on top, bold normal-case title ── */
+.subject-group,
+[data-theme="dark"] .subject-group {
+  border-radius: 6px;
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-sm);
+}
+.subject-group:hover { transform: none; box-shadow: var(--shadow-sm); }
+.subject-color-bar { height: 5px; border-radius: 6px 6px 0 0; }
+.subject-group-header {
+  border-bottom: none;
+  padding: 12px 14px 4px;
+  align-items: baseline;
+}
+.subject-group-label {
+  font-family: var(--title-font, var(--font-family));
+  font-size: 16px; font-weight: 700; letter-spacing: -0.1px;
+  text-transform: none; color: var(--text);
+}
+.subject-group-count {
+  border: none; padding: 0; background: none;
+  font-size: 11px; font-weight: 500; color: var(--muted);
+}
+.floating-subject-label {
+  font-family: var(--title-font, var(--font-family));
+  font-size: 14px; letter-spacing: 0; text-transform: none;
+}
+
+/* ── Tasks: plain checklist lines ── */
+.kanban-card { border-bottom: none; border-left: none; }
+.kanban-card:hover {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  border-left-color: transparent;
+}
+.card-main-row { padding: 5px 14px; gap: 9px; }
+.card-meta { margin-top: 2px; }
+/* Due date = small colored text (green later / orange today / red overdue) */
+.card-due,
+[data-theme="dark"] .card-due,
+[data-theme="dark"] .card-due.later,
+[data-theme="dark"] .card-due.today,
+[data-theme="dark"] .card-due.overdue,
+.card-due.later, .card-due.today, .card-due.overdue,
+.kanban-card.done .card-due,
+[data-theme="dark"] .kanban-card.done .card-due {
+  background: transparent; border-color: transparent;
+  padding: 0; border-radius: 0;
+}
+
+/* "Add a task…" looks like an empty checklist line */
+.subject-group .inline-add-trigger {
+  display: flex; align-items: center; gap: 9px;
+  padding: 5px 14px 11px;
+  border-top: none;
+  font-weight: 400; font-size: 13px;
+  color: var(--muted);
+}
+.subject-group .inline-add-trigger::before {
+  content: ''; width: 15px; height: 15px; flex: none;
+  border: 2px solid var(--border); border-radius: 4px;
+}
+.subject-group .inline-add-trigger:hover { background: none; color: var(--text-2); }
+.subject-group .inline-add-form { border-top: none; margin: 2px 8px 8px; border-radius: 7px; }
+/* No due date: nothing shown (like Milanote) until you point at the task —
+   then a quiet "No due date" you can click to add one. Always shown on
+   touch-only devices, which can't point. */
+.kanban-card .card-due.card-due-empty { color: var(--muted); font-weight: 500; opacity: 0; transition: opacity 0.15s; }
+.kanban-card:hover .card-due.card-due-empty,
+.kanban-card .card-due.card-due-empty:focus-visible { opacity: 1; }
+@media not all and (any-hover: hover) {
+  .kanban-card .card-due.card-due-empty { opacity: 1; }
+}
+/* The greeting line ("Good evening, …" + status) and the greeting above
+   "My Boards" always use Merriweather (user's pick, Dec 4) — like the logo,
+   they don't change with the Customize font. */
+.status-item, .home-greeting { font-family: 'Merriweather', Georgia, serif; }
+
+/* ══════════════════════════════════════════════════════════
+   SLIMMER CALENDAR + PLAN (Dec 4) — matches the slimmer board:
+   thin lines instead of boxes, soft chips, colored text instead
+   of bubbles, titles in --title-font.
+══════════════════════════════════════════════════════════ */
+
+/* ── Calendar panel + header ── */
+.cal-panel { box-shadow: var(--shadow-sm); border-radius: 10px; }
+.cal-top { padding: 12px 16px; }
+#calTitle { font-family: var(--title-font, var(--font-family)); font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
+.cal-arrow { background: none; border-color: var(--border-soft); }
+.toggle-btn { background: none; border-color: var(--border-soft); }
+.toggle-btn.active { background: var(--surface-3); border-color: var(--border); color: var(--text); }
+
+/* ── Month grid: thin lines like a paper calendar ── */
+.calendar-grid { padding: 0 0 4px; }
+.cal-weekdays { gap: 0; margin-bottom: 0; border-bottom: 1px solid var(--border-soft); }
+.cal-weekday {
+  text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 600;
+  padding: 8px 0 6px;
+}
+.cal-days { gap: 0; }
+.cal-day {
+  border: none; border-radius: 0; background: transparent;
+  border-right: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--border-soft);
+  padding: 5px 6px;
+}
+.cal-days > .cal-day:nth-child(7n) { border-right: none; }
+.cal-days > .cal-day:nth-last-child(-n+7) { border-bottom: none; }
+.cal-day:hover { background: color-mix(in srgb, var(--surface-2) 70%, transparent); border-color: var(--border-soft); }
+.cal-day.today, .cal-day.selected { background: transparent; border-color: var(--border-soft); }
+.cal-day.selected { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.cal-day.other-month { opacity: 0.3; }
+.day-num { margin-bottom: 3px; font-weight: 600; }
+
+/* ── Soft chips: see-through subject color + colored left edge ── */
+.day-chip {
+  --chip: #888;
+  background: color-mix(in srgb, var(--chip) 18%, transparent);
+  border-left: 3px solid var(--chip);
+  color: var(--text);
+  font-size: 10px; font-weight: 600;
+  padding: 1px 5px 1px 4px;
+  border-radius: 3px;
+}
+.day-chip-work {
+  background: transparent;
+  border: 1px dashed var(--chip);
+  border-left: 3px solid var(--chip);
+  color: var(--text-2);
+  padding: 0 5px 0 4px; line-height: 1.5;
+}
+.day-chip-done {
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+  border-left-color: var(--muted);
+  color: var(--muted); opacity: 0.8;
+}
+
+/* ── Legend: flat, normal-case section names ── */
+.cal-sidebar { box-shadow: none; border-radius: 10px; }
+.cal-sidebar-heading { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 700; color: var(--text); font-family: var(--title-font, var(--font-family)); }
+.legend-section-toggle { text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 700; border-top-color: var(--border-soft); }
+.legend-item { font-weight: 500; }
+
+/* Subject names as colored text (instead of filled bubbles). Mixing the
+   subject color with the text color keeps light colors (yellow, mint)
+   readable on both light and dark backgrounds. */
+.priority-subject, .schedule-task-subject, .weekly-item-badge {
+  --chip: var(--muted);
+  background: none !important; border: none !important; padding: 0 !important;
+  border-radius: 0; font-weight: 600;
+  color: color-mix(in srgb, var(--chip) 72%, var(--text));
+}
+.weekly-item-badge { font-size: 10px; }
+.weekly-item-badge-work { font-style: italic; }
+
+/* ── Day pop-up: a small window next to the clicked day ── */
+.day-detail.is-popup {
+  position: fixed; z-index: 150;          /* above the calendar, below windows (200) */
+  width: 300px; max-height: min(440px, calc(100vh - 20px));
+  margin: 0; display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: day-pop-in 0.16s var(--ease) both;
+}
+.day-detail.is-popup.hidden { display: none; }
+@keyframes day-pop-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .day-detail.is-popup { animation: none; } }
+.day-detail.is-popup .day-detail-header {
+  background: none; border-bottom: 1px solid var(--border-soft);
+  padding: 12px 12px 10px 16px;
+  font-family: var(--title-font, var(--font-family)); font-size: 16px; font-weight: 700;
+}
+.day-detail.is-popup .day-detail-add-event-btn { font-family: var(--font-family); font-size: 11px; padding: 3px 9px; }
+.day-detail.is-popup #closeDayDetail { width: 26px; height: 26px; border-radius: 6px; font-family: var(--font-family); }
+.day-detail.is-popup #closeDayDetail:hover { background: var(--surface-2); color: var(--text); }
+.day-detail.is-popup #dayDetailTasks { overflow-y: auto; padding: 6px 0 8px; }
+.day-detail.is-popup .detail-card { border-bottom: none; background: none; margin: 0 8px; border-radius: 6px; }
+.day-detail.is-popup .detail-card:hover { background: var(--surface-2); }
+.day-detail.is-popup .detail-color-bar { width: 3px; border-radius: 3px; margin: 8px 0; }
+.day-detail.is-popup .detail-card-body { padding: 7px 10px; }
+.day-detail.is-popup .detail-card-title { margin-bottom: 2px; }
+.day-detail.is-popup .detail-badge { border: none !important; background: none; padding: 0; font-size: 11px; color: var(--muted); }
+.day-detail.is-popup .detail-badge.event-badge { color: var(--muted); background: none !important; }
+.day-detail.is-popup .detail-section-label { padding: 8px 16px 2px; }
+.day-detail.is-popup .detail-empty { padding: 16px; }
+/* Phones: a sheet that slides up from the bottom */
+@media (max-width: 640px) {
+  .day-detail.is-popup {
+    left: 0 !important; right: 0; top: auto !important; bottom: 0;
+    width: auto; max-height: 70vh;
+    border-radius: 16px 16px 0 0; border-bottom: none;
+    animation: day-sheet-in 0.22s var(--ease) both;
+  }
+  @keyframes day-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+}
+
+/* ── Weekly view: calmer lines ── */
+.weekly-header-row { background: none; border-bottom-color: var(--border-soft); }
+.weekly-th { text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 600; border-right-color: var(--border-soft); }
+.weekly-row { border-bottom-color: var(--border-soft); }
+.weekly-row.today { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.weekly-day-cell, .weekly-data-cell { border-right-color: var(--border-soft); }
+.weekly-day-name { font-family: var(--title-font, var(--font-family)); font-size: 14px; }
+.weekly-row:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); cursor: pointer; }
+
+/* ── Plan panel ── */
+.plan-panel { box-shadow: var(--shadow-sm); border-radius: 10px; }
+.plan-title-area h2 { font-family: var(--title-font, var(--font-family)); font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
+.plan-content { gap: 6px; }
+
+/* Priority List: slim lines */
+.priority-card {
+  align-items: center; gap: 10px;
+  background: none; border: 1px solid var(--border-soft); border-radius: 8px;
+  padding: 9px 12px;
+}
+.priority-card:hover { box-shadow: none; background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.priority-card .priority-check { align-self: flex-start; margin-top: 3px; }
+.priority-rank { font-size: 11px; font-weight: 700; min-width: 20px; padding-top: 0; align-self: flex-start; margin-top: 2px; }
+.priority-badge { min-width: 0; align-self: flex-start; margin-top: 1px; }
+.priority-label { font-size: 9px; padding: 1px 6px; color: #fff; }
+.priority-title { font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+.priority-meta { gap: 10px; font-size: 11px; }
+.priority-subject { font-size: 11px; }
+.priority-time { display: inline-flex; align-items: center; gap: 3px; }
+
+/* Daily Schedule: flatter days, no bubbles */
+.schedule-day { background: none; border-color: var(--border-soft); border-radius: 8px; }
+.schedule-day-header { background: none; border-bottom-color: var(--border-soft); padding: 10px 14px 8px; }
+.schedule-day-header.is-today { background: color-mix(in srgb, var(--accent) 6%, transparent); border-color: var(--border-soft); }
+.schedule-day-name { font-family: var(--title-font, var(--font-family)); font-size: 15px; font-weight: 700; }
+.schedule-time-badge { background: none; border: none; padding: 0; font-weight: 500; }
+.schedule-day-tasks { gap: 2px; padding: 6px 8px 8px; }
+.schedule-task { background: none; border: none; border-left: none; border-radius: 6px; padding: 6px 8px; }
+.schedule-task.is-multiday { border-left: none; }
+.schedule-task-plannable:hover { background: color-mix(in srgb, var(--surface-2) 70%, transparent); border-color: transparent; }
+.schedule-task-subject { font-size: 11px; }
+.schedule-task-part {
+  background: none; color: var(--muted); padding: 0; margin-left: 6px; font-weight: 600; opacity: 1;
+}
+.schedule-event .schedule-task-name::before {
+  content: ''; display: inline-block; width: 3px; height: 12px; border-radius: 2px;
+  background: var(--subject-color); margin-right: 8px; vertical-align: -1px;
+}
+
+/* ── Phones: calendar grid keeps the thin lines; chips become color bars ── */
+@media (max-width: 768px) {
+  .cal-day { padding: 3px; border-radius: 0; }
+  .day-chip, .day-chip-work, .day-chip-done { background: var(--chip); border: none; height: 5px; }
+  .day-chip-work { background: transparent; border: 1px dashed var(--chip); }
+  .day-chip-done { background: var(--muted); }
+}
+/* Badges share one width so every task name lines up */
+.priority-badge { width: 62px; align-items: flex-start; }
+.priority-label { display: inline-block; text-align: center; min-width: 46px; }
+/* Section labels in the day pop-up: normal letters like the rest */
+.day-detail.is-popup .detail-section-label { text-transform: none; letter-spacing: 0; font-size: 11px; }
+.schedule-study-window { text-transform: none; letter-spacing: 0; font-size: 11px; }

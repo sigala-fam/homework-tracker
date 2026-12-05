@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%23A855F7'/><stop offset='100%25' stop-color='%23EC4899'/></linearGradient></defs><rect width='100' height='100' rx='22' fill='url(%23g)'/><polyline points='22,58 42,78 78,28' stroke='white' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Merriweather:wght@400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Merriweather:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <script>
     // Light or dark before anything draws: your saved choice if you've made
     // one in TaskNest, otherwise whatever your computer is set to.
@@ -25,7 +25,20 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing43" />
+  <link rel="stylesheet" href="style.css?v=landing48" />
+  <!-- Paper design (default). Customize → Design → "Classic" switches this
+       file off to bring back the original look. -->
+  <link rel="stylesheet" href="paper.css?v=landing48" id="paperCss" />
+  <script>
+    // Pick the design before anything draws, so Classic users never see a
+    // flash of Paper.
+    try {
+      if ((JSON.parse(localStorage.getItem('hw-style') || 'null') || {}).design === 'classic') {
+        document.getElementById('paperCss').disabled = true;
+        document.documentElement.classList.add('design-classic');
+      }
+    } catch (e) {}
+  </script>
 </head>
 <!-- "booting" = we don't know yet if you're signed in, so show the grey
      skeleton instead of flashing the wrong screen. app.js removes it. -->
@@ -1076,14 +1089,33 @@
       <button class="customize-reset" id="bgReset"><span class="tn-icon" data-icon="undo"></span> Reset background</button>
     </div>
 
+    <!-- Design: Paper (2.7, default) or Classic (the original look) -->
+    <div class="customize-section">
+      <div class="customize-section-label">Design</div>
+      <div class="customize-font-grid" id="designPicker" role="group" aria-label="Design">
+        <button class="customize-font-pill customize-design active" data-design="paper" title="The calm, slim look (TaskNest 2.7)">Paper</button>
+        <button class="customize-font-pill customize-design" data-design="classic" title="The original TaskNest look">Classic</button>
+      </div>
+    </div>
+
     <!-- Font -->
     <div class="customize-section">
       <div class="customize-section-label">Font</div>
       <div class="customize-font-grid" id="fontPicker">
-        <button class="customize-font-pill active" data-font="Inter" style="font-family:'Inter'">Inter</button>
+        <button class="customize-font-pill customize-font-pill-wide active" data-font="Serif" title="Fancy titles, clean task text"><span style="font-family:'Source Serif 4',serif;font-weight:700">Serif</span> <span class="customize-font-sub">fancy titles</span></button>
+        <button class="customize-font-pill" data-font="Inter" style="font-family:'Inter'">Inter</button>
         <button class="customize-font-pill" data-font="Poppins" style="font-family:'Poppins'">Poppins</button>
         <button class="customize-font-pill" data-font="Merriweather" style="font-family:'Merriweather'">Merriweather</button>
         <button class="customize-font-pill" data-font="Space Mono" style="font-family:'Space Mono'">Mono</button>
+      </div>
+    </div>
+
+    <!-- Column colors: flat (default) or the old soft tint (Paper design only) -->
+    <div class="customize-section" id="colLookSection">
+      <div class="customize-section-label">Column colors</div>
+      <div class="customize-font-grid" id="colLookPicker" role="group" aria-label="Column colors">
+        <button class="customize-font-pill customize-col-look active" data-look="flat" title="Plain columns, no color tint">Flat</button>
+        <button class="customize-font-pill customize-col-look" data-look="tinted" title="Each column softly tinted with its color">Tinted</button>
       </div>
     </div>
 
@@ -1093,8 +1125,8 @@
 
   <!-- ?v= busts stale browser caches on deploy — bump it (here and on the
        midnight.js import inside app.js) whenever the scripts change. -->
-  <script src="icons.js?v=landing43" defer></script>
-  <script src="picker.js?v=landing43" defer></script>
-  <script type="module" src="app.js?v=landing43"></script>
+  <script src="icons.js?v=landing48" defer></script>
+  <script src="picker.js?v=landing48" defer></script>
+  <script type="module" src="app.js?v=landing48"></script>
 </body>
 </html>

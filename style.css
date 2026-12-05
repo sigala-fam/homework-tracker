@@ -115,6 +115,8 @@ body {
 .header h1 { font-size: 15px; font-weight: 800; letter-spacing: -0.4px; color: var(--text); }
 
 /* ── TaskNest Wordmark ── */
+/* The logo always uses Inter, whatever font is picked in Customize */
+.logo-task, .logo-nest { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 .logo-wordmark {
   display: inline-flex;
   flex-direction: column;
@@ -1858,6 +1860,8 @@ body {
 }
 .customize-font-pill:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
 .customize-font-pill.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+.customize-font-pill-wide { grid-column: 1 / -1; }
+.customize-font-sub { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 4px; }
 
 /* Title editor */
 .customize-title-row { display: flex; gap: 6px; align-items: center; }
@@ -4036,3 +4040,14 @@ body[data-boot="board"] .sk-board { display: flex; }
 .home-board-action-btn:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
 .home-board-delete:hover { color: #dc2626; background: rgba(220,38,38,0.12); }
 [data-theme="dark"] .home-board-delete:hover { color: #f87171; background: rgba(248,113,113,0.16); }
+
+/* Column colors window: hint shown while columns are Flat */
+.col-tint-note { font-size: 11px; line-height: 1.4; color: var(--muted); max-width: 180px; margin-top: 2px; }
+.col-tint-note[hidden] { display: none; }
+
+/* Soft-chip / colored-text spans carry their color in --chip. The Classic
+   design (paper.css switched off) shows them the original way: filled. */
+.day-chip { background: var(--chip); }
+.day-chip-work { background: transparent; color: var(--chip); border-color: var(--chip); }
+.priority-subject, .schedule-task-subject, .weekly-item-badge { background: var(--chip); }
+.weekly-item-badge-work { background: transparent; color: var(--chip); border-color: var(--chip); }

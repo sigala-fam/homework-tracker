@@ -1998,7 +1998,8 @@ function renderColumnTasks(colId) {
       .filter(t => t.subject === subj.id && !t.floated)
       .sort((a, b) => (a.due||'').localeCompare(b.due||''));
     const cards = subTasks.map(t => renderCard(t, subj)).join('');
-    const addLabel = subTasks.length ? '+ Add task' : 'No tasks yet — click to add';
+    const addLabel = !isClassic() ? 'Add a task…'
+                   : subTasks.length ? '+ Add task' : 'No tasks yet — click to add';
     return `
       <div class="subject-group" style="--subject-color:${subj.color}" data-subj="${subj.id}">
         <div class="subject-color-bar"></div>
@@ -2754,8 +2755,10 @@ function renderRankedList() {
     const subj  = sMap[t.subject] || { label: t.subject, color: '#aaa' };
     const lbl   = priorityLabel(t.score);
     const due   = dueLabel(t.due);
-    const stars = t.difficulty ? starsHtml(t.difficulty) : '';
     const est   = t.estimatedMins ? fmtMins(t.estimatedMins) : '';
+    // Classic design keeps the original stars + score; Paper drops them
+    const classic = isClassic();
+    const stars = classic && t.difficulty ? starsHtml(t.difficulty) : '';
     return `
       <div class="priority-card" data-task-id="${escHtml(String(t.id))}">
         <input type="checkbox" class="card-checkbox priority-check" style="--subject-color:${subj.color}"
@@ -2767,15 +2770,16 @@ function renderRankedList() {
         <div class="priority-body">
           <div class="priority-title"><span class="card-title-text">${escHtml(t.name)}</span></div>
           <div class="priority-meta">
-            <span class="priority-subject" style="background:${subj.color}">${escHtml(subj.label)}</span>
+            <span class="priority-subject" style="--chip:${subj.color}">${escHtml(subj.label)}</span>
             ${t.due ? `<span class="priority-due ${due.cls}">${due.text}</span>` : ''}
+            ${est && !classic ? `<span class="priority-time">${tnIcon('clock')} ${est}</span>` : ''}
           </div>
-          <div class="priority-details">
+          ${classic && (est || stars) ? `<div class="priority-details">
             ${est   ? `<span class="priority-time">${tnIcon('clock')} ${est}</span>` : ''}
             ${stars ? `<span class="priority-stars">${stars}</span>` : ''}
-          </div>
+          </div>` : ''}
         </div>
-        <span class="priority-score">${t.score}</span>
+        ${classic ? `<span class="priority-score">${t.score}</span>` : ''}
       </div>`;
   }).join('');
 
@@ -3132,7 +3136,7 @@ function renderDailySchedule() {
         <div class="schedule-task schedule-event" style="--subject-color:${color}">
           <div class="schedule-task-name">${escHtml(e.title)}</div>
           <div class="schedule-task-meta">
-            <span class="schedule-task-subject" style="background:${color}">${label}</span>
+            <span class="schedule-task-subject" style="--chip:${color}">${label}</span>
             ${timeStr ? `<span class="schedule-task-time">${tnIcon('clock')} ${timeStr}</span>` : ''}
             ${durStr  ? `<span class="schedule-task-time">${tnIcon('clock')} ${durStr}</span>`  : ''}
           </div>
@@ -3166,7 +3170,7 @@ function renderDailySchedule() {
             ${whyText ? `<div class="schedule-task-why">${whyText}</div>` : ''}
           </div>
           <div class="schedule-task-meta">
-            <span class="schedule-task-subject" style="background:${subj.color}">${escHtml(subj.label)}</span>
+            <span class="schedule-task-subject" style="--chip:${subj.color}">${escHtml(subj.label)}</span>
             ${t.estimatedMins ? `<span class="schedule-task-time">${tnIcon('clock')} ${fmtMins(t.estimatedMins)}</span>` : ''}
             ${fullHint}
           </div>
@@ -3528,11 +3532,13 @@ function renderMonthly() {
         let innerHtml = '';
         if (items.length) {
           innerHtml = `<div class="day-chips">${shown.map(it => {
+            // Soft chips (Dec 4): --chip is the subject color; CSS makes a
+            // light see-through background + a colored left edge from it.
             if (it.type === 'work')
-              return `<div class="day-chip day-chip-work" style="color:${it.color};border-color:${it.color}" title="Study: ${escHtml(it.name)}">${escHtml(it.name)}</div>`;
+              return `<div class="day-chip day-chip-work" style="--chip:${it.color}" title="Study: ${escHtml(it.name)}">${escHtml(it.name)}</div>`;
             if (it.done)
-              return `<div class="day-chip day-chip-done" style="background:${it.color}" title="Completed: ${escHtml(it.name)}">✓ ${escHtml(it.name)}</div>`;
-            return `<div class="day-chip" style="background:${it.color}" title="${escHtml(it.name)}">${escHtml(it.name)}</div>`;
+              return `<div class="day-chip day-chip-done" style="--chip:${it.color}" title="Completed: ${escHtml(it.name)}">✓ ${escHtml(it.name)}</div>`;
+            return `<div class="day-chip" style="--chip:${it.color}" title="${escHtml(it.name)}">${escHtml(it.name)}</div>`;
           }).join('')}${more ? `<div class="day-more">+${more} more</div>` : ''}</div>`;
         }
 
@@ -3581,13 +3587,13 @@ function renderWeekly() {
               return `<div class="weekly-item weekly-item-done">
                 <div class="weekly-item-dot weekly-item-dot-done" style="border-color:${s.color}"></div>
                 <span class="weekly-item-name" title="Completed: ${escHtml(t.name)}">✓ ${escHtml(t.name)}</span>
-                <span class="weekly-item-badge" style="background:${s.color}">${escHtml(s.label)}</span>
+                <span class="weekly-item-badge" style="--chip:${s.color}">${escHtml(s.label)}</span>
               </div>`;
             }
             return `<div class="weekly-item">
               <div class="weekly-item-dot" style="background:${s.color}"></div>
               <span class="weekly-item-name" title="${escHtml(t.name)}">${escHtml(t.name)}</span>
-              <span class="weekly-item-badge" style="background:${s.color}">${escHtml(s.label)}</span>
+              <span class="weekly-item-badge" style="--chip:${s.color}">${escHtml(s.label)}</span>
             </div>`;
           }),
           ...workTasks.map(t => {
@@ -3595,7 +3601,7 @@ function renderWeekly() {
             return `<div class="weekly-item weekly-item-work">
               <div class="weekly-item-dot weekly-item-dot-work" style="border-color:${s.color}"></div>
               <span class="weekly-item-name" title="Study: ${escHtml(t.name)}">${escHtml(t.name)}</span>
-              <span class="weekly-item-badge weekly-item-badge-work" style="color:${s.color};border-color:${s.color}">${escHtml(s.label)}</span>
+              <span class="weekly-item-badge weekly-item-badge-work" style="--chip:${s.color}">${escHtml(s.label)}</span>
             </div>`;
           }),
         ].join('')
@@ -3666,7 +3672,7 @@ function showDayDetail(dateStr) {
     const meta = [];
     meta.push(`<span class="detail-badge" style="border-left:3px solid ${s.color}">${escHtml(s.label)}</span>`);
     if (t.estimatedMins) meta.push(`<span class="detail-badge">${tnIcon('clock')} ${t.estimatedMins >= 60 ? (t.estimatedMins/60 % 1 === 0 ? t.estimatedMins/60 + 'h' : (t.estimatedMins/60).toFixed(1) + 'h') : t.estimatedMins + ' min'}</span>`);
-    if (t.difficulty) meta.push(`<span class="detail-stars">${'★'.repeat(t.difficulty)}${'☆'.repeat(5-t.difficulty)}</span>`);
+    if (t.difficulty && isClassic()) meta.push(`<span class="detail-stars">${'★'.repeat(t.difficulty)}${'☆'.repeat(5-t.difficulty)}</span>`);
     if (t.done) meta.push(`<span class="detail-badge" style="color:#16a34a;border-color:#bbf7d0">✓ Done</span>`);
     if (subs.length) meta.push(`<span class="detail-badge">☰ ${subsDone}/${subs.length} steps</span>`);
 
@@ -3689,7 +3695,7 @@ function showDayDetail(dateStr) {
     meta.push(`<span class="detail-badge" style="border-left:3px solid ${s.color}">${escHtml(s.label)}</span>`);
     meta.push(`<span class="detail-badge">${tnIcon('calendar')} Due ${prettyDate(t.due)}</span>`);
     if (t.estimatedMins) meta.push(`<span class="detail-badge">${tnIcon('clock')} ${fmtMins(t.estimatedMins)}</span>`);
-    if (t.difficulty) meta.push(`<span class="detail-stars">${'★'.repeat(t.difficulty)}${'☆'.repeat(5-t.difficulty)}</span>`);
+    if (t.difficulty && isClassic()) meta.push(`<span class="detail-stars">${'★'.repeat(t.difficulty)}${'☆'.repeat(5-t.difficulty)}</span>`);
     return `
       <div class="detail-card detail-card-study">
         <div class="detail-color-bar" style="background:${s.color}"></div>
@@ -3743,6 +3749,7 @@ function showDayDetail(dateStr) {
   document.getElementById('dayDetailTasks').innerHTML = combinedHtml ||
     `<div class="detail-empty">Nothing on this day.</div>`;
   document.getElementById('dayDetail').classList.remove('hidden');
+  placeDayPopup(dateStr);
 
   document.querySelectorAll('.edit-event-btn').forEach(btn =>
     btn.addEventListener('click', () => openEditEvent(btn.dataset.id))
@@ -3751,6 +3758,55 @@ function showDayDetail(dateStr) {
     btn.addEventListener('click', () => deleteEvent(btn.dataset.id))
   );
 }
+
+// ── Day pop-up (Dec 4) ────────────────────────────────────
+// The day's details open as a small window right next to the clicked day
+// (on phones: a sheet from the bottom). Closes with ✕, Esc, a click outside,
+// or when the calendar scrolls.
+function placeDayPopup(dateStr) {
+  const pop = document.getElementById('dayDetail');
+  if (isClassic()) {                       // Classic: the original panel below the calendar
+    pop.classList.remove('is-popup'); pop.removeAttribute('role');
+    pop.style.left = pop.style.top = '';
+    return;
+  }
+  pop.classList.add('is-popup');
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', `Details for ${prettyDate(dateStr)}`);
+  if (window.innerWidth <= 640) { pop.style.left = pop.style.top = ''; return; }   // phone: CSS sheet
+  const anchor = document.querySelector(`.cal-day[data-date="${dateStr}"], .weekly-row[data-date="${dateStr}"]`);
+  const r = anchor ? anchor.getBoundingClientRect() : { left: 200, right: 300, top: 150, bottom: 250 };
+  const w = pop.offsetWidth, h = pop.offsetHeight, gap = 8, pad = 10;
+  let left = r.right + gap;                                   // to the right of the day…
+  if (left + w > window.innerWidth - pad) left = r.left - gap - w;   // …or the left if no room
+  if (left < pad) left = Math.max(pad, Math.min(window.innerWidth - w - pad, r.left));
+  let top = r.top;
+  if (top + h > window.innerHeight - pad) top = window.innerHeight - h - pad;
+  pop.style.left = left + 'px';
+  pop.style.top  = Math.max(pad, top) + 'px';
+}
+function closeDayPopup() {
+  const pop = document.getElementById('dayDetail');
+  if (pop.classList.contains('hidden')) return;
+  selectedDay = null;
+  pop.classList.add('hidden');
+  renderCalendar();
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || document.getElementById('dayDetail').classList.contains('hidden') || isClassic()) return;
+  if (document.querySelector('.modal-overlay:not(.hidden)')) return;   // a window on top closes first
+  closeDayPopup();
+});
+document.addEventListener('pointerdown', e => {
+  const pop = document.getElementById('dayDetail');
+  if (isClassic() || pop.classList.contains('hidden') || pop.contains(e.target)) return;
+  // Opening Edit / Add Event: hide for now but remember the day, so the
+  // pop-up comes back with the updated list after saving.
+  if (e.target.closest('.modal-overlay, .tn-pop')) return;
+  if (e.target.closest('.cal-day, .weekly-row')) return;   // clicking another day just moves it
+  closeDayPopup();
+}, true);
+document.getElementById('calendarView').addEventListener('scroll', () => { if (!isClassic()) closeDayPopup(); }, { passive: true });
 
 function deleteEvent(id) {
   const ev = events.find(e => e.id === id);
@@ -4309,10 +4365,63 @@ function applyBg(bg) {
   document.body.setAttribute('data-bg', detectBgBrightness(bg));
 }
 
+// Fonts. "Serif" (the default, Dec 2026) = fancy serif titles (column +
+// subject names, Paper design) with clean Inter for everything else.
+// Other choices use one font for everything. People who never picked a font
+// get Serif; s.fontPicked marks a real choice. (Old saves stored 'Inter'
+// as the default, so 'Inter' without the flag counts as "never picked".
+// 'Classic' was this option's name for a few hours on Dec 4 — same thing.)
+function currentFont(s = getStyle()) {
+  let f = 'Serif';
+  if (s.fontPicked && s.font) f = s.font;
+  else if (s.font && s.font !== 'Inter') f = s.font;
+  return f === 'Classic' ? 'Serif' : f;
+}
+function applyFont(font) {
+  const root = document.documentElement.style;
+  if (font === 'Serif') {
+    root.setProperty('--font-family', `'Inter', sans-serif`);
+    root.setProperty('--title-font', `'Source Serif 4', Georgia, serif`);
+  } else {
+    root.setProperty('--font-family', `'${font}', sans-serif`);
+    root.setProperty('--title-font', `'${font}', sans-serif`);
+  }
+}
+
+// Column colors: 'flat' (default) = plain columns; 'tinted' = the older look
+// with each column softly tinted + a colored top line. Column data is never
+// changed, so switching back brings every column's colors right back.
+function applyColLook(look) {
+  document.documentElement.classList.toggle('cols-tinted', look === 'tinted');
+  document.querySelectorAll('.customize-col-look').forEach(b => {
+    b.classList.toggle('active', b.dataset.look === look);
+    b.setAttribute('aria-pressed', b.dataset.look === look ? 'true' : 'false');
+  });
+}
+
+// Design (Dec 2026): 'paper' (default, TaskNest 2.7) or 'classic' (the
+// original look). Classic switches paper.css off and draws a few things the
+// old way (see isClassic() uses). Saved per computer, like the other choices.
+const isClassic = () => document.documentElement.classList.contains('design-classic');
+function applyDesign(design) {
+  const classic = design === 'classic';
+  const css = document.getElementById('paperCss');
+  if (css) css.disabled = classic;
+  document.documentElement.classList.toggle('design-classic', classic);
+  document.getElementById('colLookSection')?.classList.toggle('hidden', classic);
+  document.querySelectorAll('.customize-design').forEach(b => {
+    b.classList.toggle('active', b.dataset.design === (classic ? 'classic' : 'paper'));
+    b.setAttribute('aria-pressed', b.dataset.design === (classic ? 'classic' : 'paper') ? 'true' : 'false');
+  });
+}
+
 function applyStyle() {
   const s = getStyle();
   applyBg(s.bg);
-  document.documentElement.style.setProperty('--font-family', `'${s.font || 'Inter'}', sans-serif`);
+  applyFont(currentFont(s));
+  applyDesign(s.design || 'paper');
+  // Classic always shows column tints (that's how the original looked)
+  applyColLook(s.design === 'classic' ? 'tinted' : (s.colLook || 'flat'));
 }
 
 let customizeMode = false;
@@ -4328,8 +4437,8 @@ function toggleCustomizeMode() {
 
 function syncCustomizePanelToStyle() {
   const s = getStyle();
-  document.querySelectorAll('.customize-font-pill').forEach(p =>
-    p.classList.toggle('active', p.dataset.font === (s.font || 'Inter'))
+  document.querySelectorAll('.customize-font-pill[data-font]').forEach(p =>
+    p.classList.toggle('active', p.dataset.font === currentFont(s))
   );
   const bg = s.bg || '';
   if (!bg || bg.match(/^#|^rgb/)) {
@@ -4415,12 +4524,32 @@ document.getElementById('bgReset').addEventListener('click', () => {
 });
 
 // Font pills
-document.querySelectorAll('.customize-font-pill').forEach(pill =>
+document.querySelectorAll('.customize-font-pill[data-font]').forEach(pill =>
   pill.addEventListener('click', () => {
     const font = pill.dataset.font;
-    const s = getStyle(); s.font = font; saveStyle(s);
-    document.documentElement.style.setProperty('--font-family', `'${font}', sans-serif`);
-    document.querySelectorAll('.customize-font-pill').forEach(p => p.classList.toggle('active', p === pill));
+    const s = getStyle(); s.font = font; s.fontPicked = true; saveStyle(s);
+    applyFont(font);
+    document.querySelectorAll('.customize-font-pill[data-font]').forEach(p => p.classList.toggle('active', p === pill));
+  })
+);
+
+// Design: Paper / Classic — redraw whatever is on screen in the new design
+document.querySelectorAll('.customize-design').forEach(btn =>
+  btn.addEventListener('click', () => {
+    const s = getStyle(); s.design = btn.dataset.design; saveStyle(s);
+    applyStyle();
+    closeDayPopup();
+    if (currentBoardId) renderBoard();
+    if (activeView === 'calendar') renderCalendar();
+    if (activeView === 'plan') renderPlan();
+  })
+);
+
+// Column colors: Flat / Tinted
+document.querySelectorAll('.customize-col-look').forEach(btn =>
+  btn.addEventListener('click', () => {
+    const s = getStyle(); s.colLook = btn.dataset.look; saveStyle(s);
+    applyColLook(s.colLook);
   })
 );
 
@@ -4448,7 +4577,8 @@ function openColumnColors(colId, btn) {
     <label class="col-tint-popup-label">Background tint
       <input type="color" class="col-tint-input col-bg-input" value="${tintOf()}" />
     </label>
-    <button type="button" class="col-tint-reset-btn">${col.tint === 'none' ? 'Add tint' : 'Remove tint'}</button>`;
+    <button type="button" class="col-tint-reset-btn">${col.tint === 'none' ? 'Add tint' : 'Remove tint'}</button>
+    <p class="col-tint-note"${document.documentElement.classList.contains('cols-tinted') ? ' hidden' : ''}>Tints show when Customize → Column colors is set to <strong>Tinted</strong>.</p>`;
   const rect = btn.getBoundingClientRect();
   popup.style.top  = (rect.bottom + 8) + 'px';
   popup.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 200)) + 'px';

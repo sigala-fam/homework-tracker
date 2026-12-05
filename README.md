@@ -15,7 +15,8 @@ A homework and study planner that runs in your web browser. It organizes assignm
 - **Smart priority score** — automatically scores every task based on how soon it's due, how hard it is, and how much study time you have left
 - **Subtask checklists** — break big assignments into smaller steps
 - **Events** — add your own clubs (with their own colors) and personal events alongside homework, including ones that repeat every week
-- **Customize** — change the background and font to make it your own
+- **Two designs** — the calm, slim **Paper** look (default) or the original **Classic** look. Switch anytime in Customize → Design
+- **Customize** — change the background, font (Serif fancy titles is the default), and flat or tinted columns
 - **Dark mode** — toggle between light and dark
 - **Works on phones and tablets** — the layout rearranges to fit any screen, and the board works with touch (drag, pinch to zoom)
 - **Developer Mode** — log how long tasks actually took and see accuracy stats per class
@@ -32,13 +33,15 @@ A homework and study planner that runs in your web browser. It organizes assignm
 
 ## 🎉 What's New
 
-TaskNest is on **version 2.4**. See the full update history on the [What's New page](https://homework-tracker-ashy.vercel.app/updates.html) (the file is `updates.html`).
+TaskNest is on **version 2.7**. See the full update history on the [What's New page](https://homework-tracker-ashy.vercel.app/updates.html) (the file is `updates.html`).
 
 Version numbers work like this:
 - **Small update** → add .1 (2.3 → 2.4)
 - **Big update** → next whole number (1.3 → 2.0)
 
 To add an update, copy a version block in `updates.html`, put it at the top, bump the number, and update the "Latest" box.
+
+Design files: `style.css` is the Classic design plus everything shared; `paper.css` is the Paper design on top of it (switching to Classic turns `paper.css` off). New-look styles go in `paper.css`.
 
 ---
 
