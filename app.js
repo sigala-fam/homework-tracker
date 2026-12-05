@@ -4448,7 +4448,7 @@ function openColumnColors(colId, btn) {
     <label class="col-tint-popup-label">Background tint
       <input type="color" class="col-tint-input col-bg-input" value="${tintOf()}" />
     </label>
-    <button type="button" class="col-tint-reset-btn">Remove tint</button>`;
+    <button type="button" class="col-tint-reset-btn">${col.tint === 'none' ? 'Add tint' : 'Remove tint'}</button>`;
   const rect = btn.getBoundingClientRect();
   popup.style.top  = (rect.bottom + 8) + 'px';
   popup.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 200)) + 'px';
@@ -4464,14 +4464,24 @@ function openColumnColors(colId, btn) {
     colEl?.style.setProperty('--col-accent', col.color);
     if (col.tint !== 'none') colEl?.style.setProperty('--col-tint', col.color);
   });
+  const tintBtn = popup.querySelector('.col-tint-reset-btn');
   bgIn.addEventListener('input', e => {
-    col.tint = e.target.value;
+    col.tint = e.target.value;                       // picking a tint color always turns the tint on
     colEl?.style.setProperty('--col-tint', col.tint);
+    tintBtn.textContent = 'Remove tint';
   });
   [mainIn, bgIn].forEach(i => i.addEventListener('change', () => saveColumns()));
-  popup.querySelector('.col-tint-reset-btn').addEventListener('click', () => {
-    col.tint = 'none';
-    colEl?.style.setProperty('--col-tint', 'transparent');
+  // One button that switches: "Remove tint" ↔ "Add tint" (Add brings back
+  // the color shown in the Background tint box). Before Dec 4 there was only
+  // "Remove tint", and picking the same color again couldn't bring it back.
+  tintBtn.addEventListener('click', () => {
+    if (col.tint === 'none') {
+      col.tint = bgIn.value.toLowerCase() === String(col.color).toLowerCase() ? undefined : bgIn.value;   // undefined = follows the column color
+      colEl?.style.setProperty('--col-tint', tintOf());
+    } else {
+      col.tint = 'none';
+      colEl?.style.setProperty('--col-tint', 'transparent');
+    }
     close();
   });
 
