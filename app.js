@@ -639,6 +639,15 @@ function fitPhoneView() {
   canvasPanY = edge - (first.y ?? 40) * canvasZoom;
 }
 
+// Computer: the board's starting zoom. TaskNest was designed on a ~1440px-wide
+// screen. Smaller laptop screens (e.g. Windows laptops zoomed to 125–150%)
+// start a little zoomed out so the board looks the same — never below 85%,
+// never above 100%. Only used when this computer hasn't saved its own zoom.
+function defaultDesktopZoom() {
+  const w = document.getElementById('boardView')?.clientWidth || window.innerWidth;
+  return Math.round(Math.min(1, Math.max(0.85, w / 1440)) * 100) / 100;
+}
+
 function saveCanvasState() {
   if (!currentUser || !currentBoardId) return;
   localStorage.setItem(canvasKey(),
@@ -663,7 +672,7 @@ function loadCanvasState() {
     canvasPanX = typeof s.panX  === 'number' ? s.panX  : 40;
     canvasPanY = typeof s.panY  === 'number' ? s.panY  : 40;
   } else {
-    canvasZoom = 1; canvasPanX = 40; canvasPanY = 40;
+    canvasZoom = defaultDesktopZoom(); canvasPanX = 40; canvasPanY = 40;
   }
 }
 
@@ -907,17 +916,25 @@ function initCanvasInteractions() {
   }, { passive: false });
 
   // ── Zoom control buttons ──────────────────────────────
+  // The + and − buttons snap to fixed steps that always include 100%
+  // (… 70%, 85%, 100%, 115%, 130% …), so from an in-between zoom like 93%
+  // the next click lands on 100% or 85% instead of skipping 100%.
+  const zoomStepFrom = (z, dir) => {
+    const k = (z - 1) / ZOOM_STEP;
+    const next = dir > 0 ? Math.floor(k + 1e-6) + 1 : Math.ceil(k - 1e-6) - 1;
+    return Math.round((1 + next * ZOOM_STEP) * 100) / 100;
+  };
   document.getElementById('canvasZoomIn').addEventListener('click', () => {
     const v = document.getElementById('boardView').getBoundingClientRect();
-    zoomAtPoint(canvasZoom + ZOOM_STEP, v.width / 2, v.height / 2);
+    zoomAtPoint(zoomStepFrom(canvasZoom, +1), v.width / 2, v.height / 2);
   });
   document.getElementById('canvasZoomOut').addEventListener('click', () => {
     const v = document.getElementById('boardView').getBoundingClientRect();
-    zoomAtPoint(canvasZoom - ZOOM_STEP, v.width / 2, v.height / 2);
+    zoomAtPoint(zoomStepFrom(canvasZoom, -1), v.width / 2, v.height / 2);
   });
   document.getElementById('canvasReset').addEventListener('click', () => {
     if (isPhoneBoard()) fitPhoneView();
-    else { canvasZoom = 1; canvasPanX = 40; canvasPanY = 40; }
+    else { canvasZoom = defaultDesktopZoom(); canvasPanX = 40; canvasPanY = 40; }
     applyCanvasTransform();
     saveCanvasState();
   });
@@ -2049,38 +2066,38 @@ function showInlineAdd(subjId) {
   const form = document.createElement('div');
   form.className = 'inline-add-form';
   form.innerHTML = `
-    <input class="inline-add-name" type="text" placeholder="Task name…" autocomplete="off" />
-    <div class="inline-add-meta">
-      <input class="inline-add-date" type="date" value="${todayStr()}" />
-      <select class="inline-add-est">
-        <option value="">How long?</option>
-        <option value="15">15 min</option>
-        <option value="30">30 min</option>
-        <option value="45">45 min</option>
-        <option value="60">1 hour</option>
-        <option value="90">1.5 hours</option>
-        <option value="120">2 hours</option>
-        <option value="180">3 hours</option>
-        <option value="240">4+ hours</option>
-      </select>
-    </div>
-    <div class="inline-add-extras">
-      <div class="inline-add-stars-row" role="group" aria-label="How hard is it? (optional)">
-        <span class="inline-add-stars-label">Easy</span>
-        <div class="inline-star-btns">
-          <button type="button" class="inline-star" data-val="1" aria-label="1 of 5 — Easy">★</button>
-          <button type="button" class="inline-star" data-val="2" aria-label="2 of 5 — Easy-ish">★</button>
-          <button type="button" class="inline-star" data-val="3" aria-label="3 of 5 — Medium">★</button>
-          <button type="button" class="inline-star" data-val="4" aria-label="4 of 5 — Hard">★</button>
-          <button type="button" class="inline-star" data-val="5" aria-label="5 of 5 — Very Hard">★</button>
-        </div>
-        <span class="inline-add-stars-label">Hard</span>
-        <span class="inline-star-hint">(optional)</span>
+    <input class="inline-add-name" type="text" placeholder="Task name…" aria-label="Task name" autocomplete="off" />
+    <div class="inline-add-more" hidden>
+      <div class="inline-add-meta">
+        <input class="inline-add-date" type="date" value="${todayStr()}" aria-label="Due date" />
+        <select class="inline-add-est" aria-label="How long will it take?">
+          <option value="">How long?</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="45">45 min</option>
+          <option value="60">1 hour</option>
+          <option value="90">1.5 hours</option>
+          <option value="120">2 hours</option>
+          <option value="180">3 hours</option>
+          <option value="240">4+ hours</option>
+        </select>
       </div>
-      <input class="inline-add-notes" type="text" placeholder="Notes (optional)…" autocomplete="off" />
-      <div class="inline-add-actions">
-        <button type="button" class="inline-cancel-btn">Cancel</button>
-        <button type="button" class="inline-save-btn">Add Task</button>
+      <input class="inline-add-notes" type="text" placeholder="Notes (optional)…" aria-label="Notes (optional)" autocomplete="off" />
+      <div class="inline-add-bottom">
+        <div class="inline-add-stars-row" role="group" aria-label="How hard is it? (optional)">
+          <div class="inline-star-btns">
+            <button type="button" class="inline-star" data-val="1" aria-label="1 of 5 — Easy">★</button>
+            <button type="button" class="inline-star" data-val="2" aria-label="2 of 5 — Easy-ish">★</button>
+            <button type="button" class="inline-star" data-val="3" aria-label="3 of 5 — Medium">★</button>
+            <button type="button" class="inline-star" data-val="4" aria-label="4 of 5 — Hard">★</button>
+            <button type="button" class="inline-star" data-val="5" aria-label="5 of 5 — Very Hard">★</button>
+          </div>
+          <span class="inline-star-hint">How hard?</span>
+        </div>
+        <div class="inline-add-actions">
+          <button type="button" class="inline-cancel-btn">Cancel</button>
+          <button type="button" class="inline-save-btn">Add</button>
+        </div>
       </div>
     </div>`;
   trigger.replaceWith(form);
@@ -2101,7 +2118,7 @@ function showInlineAdd(subjId) {
       const val = parseInt(btn.dataset.val);
       difficulty = difficulty === val ? null : val;
       starBtns.forEach(b => b.classList.toggle('active', difficulty && parseInt(b.dataset.val) <= difficulty));
-      starHint.textContent = difficulty ? diffLabels[difficulty] : '(optional)';
+      starHint.textContent = difficulty ? diffLabels[difficulty] : 'How hard?';
     });
     btn.addEventListener('mouseenter', () => {
       starBtns.forEach(b => b.classList.toggle('hover', parseInt(b.dataset.val) <= parseInt(btn.dataset.val)));
@@ -2112,6 +2129,25 @@ function showInlineAdd(subjId) {
   });
 
   nameInput.focus();
+
+  // Start as one slim line; the extras (date, how long, notes, stars) slide
+  // in once you start typing, and stay open after that.
+  const more = form.querySelector('.inline-add-more');
+  nameInput.addEventListener('input', () => {
+    if (more.hidden && nameInput.value.trim()) {
+      more.hidden = false;
+      form.classList.add('is-open');
+      form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+
+  // Clicking somewhere else while the box is still empty closes it.
+  const onOutside = e => {
+    if (!form.isConnected) { document.removeEventListener('pointerdown', onOutside, true); return; }
+    if (form.contains(e.target) || e.target.closest?.('.tn-pop')) return;
+    if (!nameInput.value.trim()) { document.removeEventListener('pointerdown', onOutside, true); cancel(); }
+  };
+  setTimeout(() => document.addEventListener('pointerdown', onOutside, true), 0);
 
   function save() {
     const name = nameInput.value.trim();
