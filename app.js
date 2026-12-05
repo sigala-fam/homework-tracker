@@ -639,15 +639,6 @@ function fitPhoneView() {
   canvasPanY = edge - (first.y ?? 40) * canvasZoom;
 }
 
-// Computer: the board's starting zoom. TaskNest was designed on a ~1440px-wide
-// screen. Smaller laptop screens (e.g. Windows laptops zoomed to 125–150%)
-// start a little zoomed out so the board looks the same — never below 85%,
-// never above 100%. Only used when this computer hasn't saved its own zoom.
-function defaultDesktopZoom() {
-  const w = document.getElementById('boardView')?.clientWidth || window.innerWidth;
-  return Math.round(Math.min(1, Math.max(0.85, w / 1440)) * 100) / 100;
-}
-
 function saveCanvasState() {
   if (!currentUser || !currentBoardId) return;
   localStorage.setItem(canvasKey(),
@@ -672,7 +663,7 @@ function loadCanvasState() {
     canvasPanX = typeof s.panX  === 'number' ? s.panX  : 40;
     canvasPanY = typeof s.panY  === 'number' ? s.panY  : 40;
   } else {
-    canvasZoom = defaultDesktopZoom(); canvasPanX = 40; canvasPanY = 40;
+    canvasZoom = 1; canvasPanX = 40; canvasPanY = 40;
   }
 }
 
@@ -934,7 +925,7 @@ function initCanvasInteractions() {
   });
   document.getElementById('canvasReset').addEventListener('click', () => {
     if (isPhoneBoard()) fitPhoneView();
-    else { canvasZoom = defaultDesktopZoom(); canvasPanX = 40; canvasPanY = 40; }
+    else { canvasZoom = 1; canvasPanX = 40; canvasPanY = 40; }
     applyCanvasTransform();
     saveCanvasState();
   });
