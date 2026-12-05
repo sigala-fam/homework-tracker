@@ -5639,3 +5639,40 @@ onAuthStateChanged(auth, async user => {
     connectSource = null;
   }
 });
+
+// ── Check-up screen (?debug=1) ────────────────────────────
+// Only appears when the address ends in ?debug=1. Shows what this device
+// loaded and where the top bar is, so phone-only problems can be diagnosed
+// from a screenshot. Shows no personal info (no names, emails or tasks).
+if (/[?&]debug=1\b/.test(location.search)) {
+  const show = () => {
+    const q = s => document.querySelector(s);
+    const box = el => { if (!el) return 'missing'; const r = el.getBoundingClientRect(), c = getComputedStyle(el);
+      return `top ${Math.round(r.top)} h ${Math.round(r.height)} ${c.display}/${c.visibility}/${c.position} z${c.zIndex}`; };
+    const css = q('#paperCss');
+    let rules = '?'; try { rules = css?.sheet ? css.sheet.cssRules.length : 'no sheet'; } catch (e) { rules = 'blocked'; }
+    let saved = '?'; try { saved = localStorage.getItem('hw-style') || 'none'; } catch (e) { saved = 'blocked'; }
+    const vv = window.visualViewport;
+    const lines = [
+      `TaskNest check-up · ${document.querySelector('script[src*="app.js"]')?.src.split('?')[1] || ''}`,
+      `screen ${innerWidth}×${innerHeight} · zoom ${vv ? vv.scale.toFixed(2) : '?'} · vv top ${vv ? Math.round(vv.offsetTop) : '?'} · scrollY ${Math.round(scrollY)}`,
+      `html: "${document.documentElement.className}" theme ${document.documentElement.dataset.theme}`,
+      `paper.css: ${css ? (css.disabled ? 'OFF' : 'on') : 'missing'} · rules ${rules}`,
+      `saved style: ${saved.replace(/"bg":"[^"]*"/, '"bg":"…"').slice(0, 140)}`,
+      `header: ${box(q('.header'))}`,
+      `tabs: ${box(q('.view-nav'))}`,
+      `greeting: ${box(q('.status-line'))}`,
+      `board: ${box(q('#boardView'))}`,
+      `mainApp: ${box(q('#mainApp'))}`,
+      `touch-only ${matchMedia('not all and (any-pointer: fine)').matches} · ${navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 110)}`,
+    ];
+    let el = q('#tnDebug');
+    if (!el) {
+      el = document.createElement('pre'); el.id = 'tnDebug';
+      el.style.cssText = 'position:fixed;left:6px;right:6px;bottom:90px;z-index:99999;margin:0;padding:8px 10px;border-radius:8px;background:#000c;color:#7CFC9A;font:10px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;pointer-events:none';
+      document.body.appendChild(el);
+    }
+    el.textContent = lines.join('\n');
+  };
+  setInterval(show, 1000);
+}
