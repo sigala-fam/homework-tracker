@@ -2056,6 +2056,22 @@ function renderColumnTasks(colId) {
   container.querySelectorAll('.subject-group-header').forEach(h => addSubjectDragOut(h, colEl));
 }
 
+// The Add-a-Task extras drop down smoothly: the space opens up (0.32s) while
+// each row fades + slides in a moment after the one above it (like the
+// check-off animation: small staged steps, under half a second in total).
+function revealInlineExtras(more) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const h = more.scrollHeight;
+  more.style.overflow = 'hidden';
+  const grow = more.animate(
+    [{ height: '0px', marginTop: '-6px' }, { height: h + 'px', marginTop: '0px' }],
+    { duration: 320, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' });
+  grow.onfinish = grow.oncancel = () => { more.style.overflow = ''; };
+  [...more.children].forEach((row, i) => row.animate(
+    [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 240, delay: 60 + i * 70, easing: 'ease-out', fill: 'backwards' }));
+}
+
 function showInlineAdd(subjId) {
   const group = document.querySelector(`.subject-group[data-subj="${subjId}"]`);
   if (!group || group.querySelector('.inline-add-form')) return;
@@ -2137,7 +2153,8 @@ function showInlineAdd(subjId) {
     if (more.hidden && nameInput.value.trim()) {
       more.hidden = false;
       form.classList.add('is-open');
-      form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      revealInlineExtras(more);
+      setTimeout(() => form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 200);
     }
   });
 
