@@ -956,7 +956,7 @@ function renderBoard() {
           </div>
         </div>
         <div class="column-body" id="col-${col.id}"></div>
-        <button class="column-add-class-btn" data-day="${col.id}">＋ Add class</button>
+        <button class="column-add-class-btn" data-day="${col.id}">＋ Add group</button>
       </div>`;
   }).join('');
 
@@ -1443,10 +1443,10 @@ function renderConnections() {
     path.dataset.connId = conn.id;
 
     // Click: first click selects (turns red), second click deletes
-    path.addEventListener('click', e => {
+    path.addEventListener('click', async e => {
       e.stopPropagation();
       if (selectedConnectionId === conn.id) {
-        if (window.confirm('Delete this connection?')) {
+        if (await tnConfirm({ title: 'Delete this connection?', message: 'The arrow between these two things will be removed.', confirmText: 'Delete', danger: true })) {
           connections = connections.filter(c => c.id !== conn.id);
           selectedConnectionId = null;
           saveConnections();
@@ -1664,7 +1664,7 @@ function initToolbar() {
       renderCanvasImages();
     } catch (err) {
       console.error('Image upload failed:', err);
-      alert('Image upload failed. Make sure Firebase Storage rules allow writes for signed-in users.');
+      tnAlert({ title: "Couldn't add that picture", message: 'Something went wrong while uploading it. Please try again in a moment.' });
     }
   });
 
@@ -1986,7 +1986,7 @@ function renderColumnTasks(colId) {
   const daySubs = subjects.filter(s => s.day === colId && !s.floated);
 
   if (!daySubs.length) {
-    container.innerHTML = `<p class="group-empty" style="padding:16px 13px">No classes here yet!<br>Tap <strong>Classes</strong> in the top right to add yours.</p>`;
+    container.innerHTML = `<p class="group-empty" style="padding:16px 13px">Nothing here yet!<br>Tap <strong>＋ Add group</strong> below to start.</p>`;
     return;
   }
 
@@ -2031,6 +2031,8 @@ function renderColumnTasks(colId) {
     input.addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); const v = input.value.trim(); if (v) addSubtask(input.dataset.taskId, v); }
       if (e.key === 'Escape') { e.preventDefault(); toggleSubtaskPanel(input.dataset.taskId); }
+      // Backspace in an empty step box closes it (not while holding it down to erase text)
+      if (e.key === 'Backspace' && !input.value && !e.repeat) { e.preventDefault(); toggleSubtaskPanel(input.dataset.taskId); }
     });
   });
   container.querySelectorAll('.card-due').forEach(span =>
@@ -2191,7 +2193,7 @@ function showAddColumnForm() {
     <span class="new-column-form-title">New Column</span>
     <div class="new-column-form-row">
       <input type="color" id="newColColor" value="#6366F1" class="color-picker" />
-      <input type="text" id="newColName" placeholder="e.g. C-Day, Projects…" />
+      <input type="text" id="newColName" placeholder="e.g. Weekend, Projects…" />
     </div>
     <div class="new-column-form-actions">
       <button class="btn-cancel" id="cancelNewCol" style="padding:7px 14px;font-size:13px">Cancel</button>
@@ -2257,16 +2259,16 @@ function renameColumn(id) {
   input.addEventListener('blur', () => setTimeout(() => finish(true), 0));
 }
 
-function deleteColumn(id) {
+async function deleteColumn(id) {
   const col = columns.find(c => c.id === id);
   if (!col) return;
   const colSubjects = subjects.filter(s => s.day === id);
   const colSubjectIds = colSubjects.map(s => s.id);
   const taskCount = tasks.filter(t => colSubjectIds.includes(t.subject)).length;
-  let msg = `Delete column "${col.label}"?`;
-  if (colSubjects.length)
-    msg += `\n\nThis will also remove ${colSubjects.length} class${colSubjects.length>1?'es':''} and their ${taskCount} task${taskCount!==1?'s':''}.`;
-  if (!confirm(msg)) return;
+  const msg = colSubjects.length
+    ? `This also removes ${colSubjects.length} group${colSubjects.length>1?'s':''} and ${taskCount} task${taskCount!==1?'s':''} inside it.`
+    : 'The column is empty, so nothing else will be removed.';
+  if (!await tnConfirm({ title: `Delete column "${col.label}"?`, message: msg, confirmText: 'Delete', danger: true })) return;
   tasks    = tasks.filter(t => !colSubjectIds.includes(t.subject));
   subjects = subjects.filter(s => s.day !== id);
   columns  = columns.filter(c => c.id !== id);
@@ -3404,7 +3406,7 @@ function renderStats() {
     <p class="stats-section-title">Estimate accuracy (actual vs estimated)</p>
     ${accuracyHtml}
 
-    <p class="stats-section-title" style="margin-top:20px">Difficulty by class</p>
+    <p class="stats-section-title" style="margin-top:20px">Difficulty by group</p>
     ${diffHtml}`;
 }
 
@@ -3808,17 +3810,26 @@ document.addEventListener('pointerdown', e => {
 }, true);
 document.getElementById('calendarView').addEventListener('scroll', () => { if (!isClassic()) closeDayPopup(); }, { passive: true });
 
-function deleteEvent(id) {
+async function deleteEvent(id) {
   const ev = events.find(e => e.id === id);
   if (!ev) return;
   if (ev.recurringGroupId) {
     const groupEvents = events.filter(e => e.recurringGroupId === ev.recurringGroupId);
-    const deleteAll = confirm(`"${ev.title}" is part of a repeating series (${groupEvents.length} events total).\n\nPress OK to delete all ${groupEvents.length} events.\nPress Cancel to delete just this one.`);
-    events = deleteAll
+    const choice = await tnChoose({
+      title: `Delete "${ev.title}"?`,
+      message: `It repeats (${groupEvents.length} events in total).`,
+      buttons: [
+        { label: 'Cancel', value: null },
+        { label: 'Just this one', value: 'one', kind: 'danger-soft' },
+        { label: `All ${groupEvents.length}`, value: 'all', kind: 'danger' },
+      ],
+    });
+    if (!choice) return;
+    events = choice === 'all'
       ? events.filter(e => e.recurringGroupId !== ev.recurringGroupId)
       : events.filter(e => e.id !== id);
   } else {
-    if (!confirm(`Delete "${ev.title}"?`)) return;
+    if (!await tnConfirm({ title: `Delete "${ev.title}"?`, message: 'This event will be removed from your calendar.', confirmText: 'Delete', danger: true })) return;
     events = events.filter(e => e.id !== id);
   }
   saveEvents();
@@ -3945,14 +3956,18 @@ function openSettings() {
   document.getElementById('devModeToggle').checked = s.devMode;
   document.getElementById('settingsOverlay').classList.remove('hidden');
 }
-function closeSettings() { document.getElementById('settingsOverlay').classList.add('hidden'); }
+function closeSettings() {
+  // catch a number that was typed but not "changed" yet (closed with Esc or ✕)
+  if (document.activeElement?.closest?.('#settingsOverlay .hours-grid')) saveSettingsFromForm();
+  document.getElementById('settingsOverlay').classList.add('hidden');
+}
 
 document.getElementById('openSettings').addEventListener('click', openSettings);
 document.getElementById('closeSettings').addEventListener('click', closeSettings);
-document.getElementById('cancelSettings').addEventListener('click', closeSettings);
 document.getElementById('settingsOverlay').addEventListener('click', e => { if (e.target===document.getElementById('settingsOverlay')) closeSettings(); });
 
-document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+// Settings save the moment something changes (no Save button to forget).
+function saveSettingsFromForm() {
   const s = getSettings();
   document.querySelectorAll('.hours-input').forEach(inp => {
     s.dailyHours[inp.dataset.day] = parseFloat(inp.value) || 0;
@@ -3971,11 +3986,21 @@ document.getElementById('saveSettingsBtn').addEventListener('click', () => {
 
   s.devMode = document.getElementById('devModeToggle').checked;
   saveSettings(s);
-  closeSettings();
   document.getElementById('devBadge').classList.toggle('hidden', !s.devMode);
   document.getElementById('btnStats').classList.toggle('hidden', !s.devMode);
   if (activeView==='plan') renderPlan();
+}
+let settingsSavedTimer;
+document.getElementById('settingsOverlay').addEventListener('change', e => {
+  if (!e.target.closest('.hours-grid, .work-hours-grid, #devModeToggle')) return;
+  saveSettingsFromForm();
+  const note = document.getElementById('settingsSaved');
+  note.textContent = 'Saved ✓';
+  note.classList.add('show');
+  clearTimeout(settingsSavedTimer);
+  settingsSavedTimer = setTimeout(() => note.classList.remove('show'), 1600);
 });
+document.getElementById('saveSettingsBtn').addEventListener('click', closeSettings);
 
 // ── Reflection Popup ──────────────────────────────────────
 function openReflection(task) {
@@ -4080,7 +4105,7 @@ function renderClassesList() {
       return `
         <div class="class-edit-row" data-id="${s.id}">
           <input type="color" class="color-picker edit-color" value="${s.color}" />
-          <input type="text"  class="edit-name" value="${escHtml(s.label)}" placeholder="Class name" style="flex:1;min-width:80px" />
+          <input type="text"  class="edit-name" value="${escHtml(s.label)}" placeholder="Group name" style="flex:1;min-width:80px" />
           <select class="edit-day" style="padding:6px 8px;border:1px solid var(--border);border-radius:7px;font-size:12px;background:var(--surface);color:var(--text)">
             ${columns.map(c=>`<option value="${c.id}" ${s.day===c.id?'selected':''}>${escHtml(c.label)}</option>`).join('')}
           </select>
@@ -4094,7 +4119,7 @@ function renderClassesList() {
       <div class="class-row" data-id="${s.id}">
         <div class="class-color-dot" style="background:${s.color}"></div>
         <span class="class-name">${escHtml(s.label)}</span>
-        <span class="class-priority-stars" title="Class priority">${'★'.repeat(pri)}</span>
+        <span class="class-priority-stars" title="Group importance">${'★'.repeat(pri)}</span>
         <span class="class-day-badge" style="background:${columns.find(c=>c.id===s.day)?.color||'#999'}">${escHtml(columns.find(c=>c.id===s.day)?.label||s.day)}</span>
         <span class="class-task-count">${count} task${count!==1?'s':''}</span>
         <div class="class-actions">
@@ -4108,10 +4133,10 @@ function renderClassesList() {
     btn.addEventListener('click', () => { editingClassId=btn.dataset.id; renderClassesList(); })
   );
   container.querySelectorAll('.delete-class-btn').forEach(btn =>
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const id=btn.dataset.id, count=tasks.filter(t=>t.subject===id).length;
       const subj=subjects.find(s=>s.id===id);
-      if (!confirm(count>0?`Delete "${subj.label}"? This removes its ${count} task${count>1?'s':''}.`:`Delete "${subj.label}"?`)) return;
+      if (!await tnConfirm({ title: `Delete "${subj.label}"?`, message: count>0 ? `This also removes its ${count} task${count>1?'s':''}.` : 'It has no tasks, so nothing else will be removed.', confirmText: 'Delete', danger: true })) return;
       tasks=tasks.filter(t=>t.subject!==id); subjects=subjects.filter(s=>s.id!==id);
       saveTasks(); saveSubjects(); populateSubjectDropdown(); renderBoard(); renderClassesList();
     })
@@ -4968,10 +4993,10 @@ function renderHomeScreen() {
     card.querySelector('.home-board-delete').addEventListener('click', async e => {
       e.stopPropagation();
       if (boardsMeta.length === 1) {
-        alert("You can't delete your only board. Create a new one first!");
+        tnAlert({ title: "You can't delete your only board", message: 'Make a new board first, then you can delete this one.' });
         return;
       }
-      if (!confirm(`Delete "${board.name}"? All tasks and notes on this board will be gone forever.`)) return;
+      if (!await tnConfirm({ title: `Delete "${boardLabel(board)}"?`, message: 'Everything on this board will be gone forever.', confirmText: 'Delete board', danger: true })) return;
       boardsMeta = boardsMeta.filter(b => b.id !== board.id);
       // its pictures live in Storage, separately from the board — delete those too
       try {
@@ -5003,19 +5028,14 @@ function renderHomeGreeting() {
 }
 
 async function createNewBoard() {
+  // Ask for the name first, so Cancel doesn't leave an empty "New Board" behind
+  const name = await tnPrompt({ title: 'Name your new board', label: 'Board name', value: 'New Board', confirmText: 'Create', maxLength: 60 });
+  if (!name) return;
   const boardId = genId();
-  const meta = { id: boardId, name: 'New Board', emoji: '', createdAt: Date.now() };
+  const meta = { id: boardId, name, emoji: '', createdAt: Date.now() };
   boardsMeta.push(meta);
   await saveBoardsMeta();
   await openBoard(boardId);
-  // Prompt to rename right away
-  const newName = prompt('Name your new board:', 'New Board');
-  if (newName && newName.trim()) {
-    meta.name = newName.trim();
-    await saveBoardsMeta();
-    const nameEl = document.getElementById('currentBoardName');
-    if (nameEl) nameEl.textContent = boardLabel(meta);
-  }
 }
 
 // ── Edit Board panel (the ✏️ on a board card) ─────────────

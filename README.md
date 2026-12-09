@@ -8,7 +8,7 @@ A homework and study planner that runs in your web browser. It organizes assignm
 
 ## What it does
 
-- **Board view** — a big canvas you can move around, with your homework grouped into columns by class or day, plus sticky notes, pictures, tables and lines to connect things
+- **Board view** — a big canvas you can move around, with your homework grouped into columns (by day, subject, or anything you like) and colored groups, plus sticky notes, pictures, tables and lines to connect things
 - **Multiple boards** — make as many boards as you like and switch between them from the home screen
 - **Calendar view** — monthly and weekly views showing what's due and what events you have
 - **Plan view** — ranked priority list and daily schedule that tells you exactly what to do first and when
@@ -17,9 +17,11 @@ A homework and study planner that runs in your web browser. It organizes assignm
 - **Events** — add your own clubs (with their own colors) and personal events alongside homework, including ones that repeat every week
 - **Two designs** — the calm, slim **Paper** look (default) or the original **Classic** look. Switch anytime in Customize → Design
 - **Customize** — change the background, font (Serif fancy titles is the default), and flat or tinted columns
-- **Dark mode** — toggle between light and dark
+- **Dark mode** — toggle between light and dark (the light theme is a warm paper tan)
+- **TaskNest-style pop-ups** — friendly "Are you sure?" boxes with a red Delete button instead of the browser's gray ones, and Esc closes every window
+- **Settings save by themselves** — change something and it's saved right away
 - **Works on phones and tablets** — the layout rearranges to fit any screen, and the board works with touch (drag, pinch to zoom)
-- **Developer Mode** — log how long tasks actually took and see accuracy stats per class
+- **Developer Mode** — log how long tasks actually took and see accuracy stats per group
 - **Entry page** — a friendly scrolling page that explains TaskNest before you sign in, with Midnight the pixel cat at the top
 - **Loading skeleton** — soft gray placeholder shapes while TaskNest checks if you're signed in, so the screen never flashes the wrong page
 - **Privacy Policy, Terms of Use, Cookies & Contact pages** — written in plain, friendly language, each with a "quick version" at the top
@@ -33,7 +35,7 @@ A homework and study planner that runs in your web browser. It organizes assignm
 
 ## 🎉 What's New
 
-TaskNest is on **version 2.7**. See the full update history on the [What's New page](https://homework-tracker-ashy.vercel.app/updates.html) (the file is `updates.html`).
+TaskNest is on **version 2.8**. See the full update history on the [What's New page](https://homework-tracker-ashy.vercel.app/updates.html) (the file is `updates.html`).
 
 Version numbers work like this:
 - **Small update** → add .1 (2.3 → 2.4)
@@ -73,9 +75,9 @@ Design files: `style.css` is the Classic design plus everything shared; `paper.c
 
 ## Features worth knowing
 
-- **Inline add** — click "No tasks yet" inside any class to add a task without opening a modal
+- **Inline add** — click "No tasks yet" inside any group to add a task without opening a modal
 - **Click a due date** on a card to change it right there
-- **Priority algorithm** — combines urgency (days left vs. hours available) and weight (difficulty × class importance) into a 0–100 score
+- **Priority algorithm** — combines urgency (days left vs. hours available) and weight (difficulty × group importance) into a 0–100 score
 - **Daily schedule** — automatically fits tasks into your available study hours per day, accounting for club time
 - **Your homework is private** — it's saved to your own account in Firebase, and the database rules only let *you* read or change it. See the [Privacy Policy](https://homework-tracker-ashy.vercel.app/privacy.html) for the details
 

@@ -13,15 +13,16 @@ a:focus-visible,
 
 /* ── Light Theme ── */
 :root {
-  --bg:                #ede8df;
-  --surface:           #ffffff;
-  --surface-2:         #f7f4ef;
-  --surface-3:         #efe9e0;
-  --border:            #d8d0c4;
-  --border-soft:       #E8E2D8;
+  /* #12 (Dec 8): warmer, slightly darker "paper tan" light theme */
+  --bg:                #e8ddcb;
+  --surface:           #fffdf9;
+  --surface-2:         #f6efe4;
+  --surface-3:         #ece2d3;
+  --border:            #d3c5ae;
+  --border-soft:       #e2d6c3;
   --text:              #18140e;
   --text-2:            #4a4338;
-  --muted:             #7a7064;
+  --muted:             #615749;   /* darker so gray text passes contrast (4.5:1) on tan */
   --accent:            #6D28D9;
   --accent-hover:      #5B21B6;
   --accent-grad:       linear-gradient(135deg, #6D28D9, #9333EA);
@@ -35,7 +36,7 @@ a:focus-visible,
   --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.05), 0 8px 24px rgba(0,0,0,0.10), 0 16px 32px rgba(0,0,0,0.04);
   --ease:              cubic-bezier(0.4, 0, 0.2, 1);
   --radius:            14px;
-  --col-bg:            #e4ddd3;
+  --col-bg:            #ded1bc;
   --star-color:        #F59E0B;
 }
 
@@ -368,7 +369,13 @@ body {
   font-size: 11.5px; font-weight: 500;
   color: var(--muted);
   display: flex; align-items: center; gap: 5px;
+  min-width: 0; white-space: nowrap;
 }
+/* #9: a very long name shrinks the greeting with "…" instead of pushing the
+   due-today message off the bar */
+.status-line { min-width: 0; overflow: hidden; }
+.status-line > .status-item:first-child { display: block; overflow: hidden; text-overflow: ellipsis; flex: 0 3 auto; }
+.status-line > .status-item:last-child  { flex: none; }
 .status-item strong { color: var(--text-2); font-weight: 700; }
 .status-item.warn strong { color: #B45309; }
 .status-item.status-urgent { color: #dc2626; font-weight: 600; }
@@ -2909,18 +2916,19 @@ body[data-bg="image"] .status-dot { background: rgba(255,255,255,0.30); }
 }
 .home-greeting-emoji { margin-right: 5px; }
 .home-greeting {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--muted);
-  margin-bottom: 5px;
-  letter-spacing: 0.2px;
+  font-size: 22px;          /* #10: greeting is the big friendly line… */
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;  /* very long names wrap instead of spilling */
 }
 .home-title {
-  font-size: 30px;
-  font-weight: 800;
-  color: var(--text);
-  margin-bottom: 7px;
-  letter-spacing: -0.6px;
+  font-size: 15px;          /* …and "My Boards" is a quieter label under it */
+  font-weight: 700;
+  color: var(--text-2);
+  margin-bottom: 4px;
+  letter-spacing: 0;
 }
 .home-subtitle {
   font-size: 14.5px;
@@ -3106,7 +3114,8 @@ body[data-bg="image"] .status-dot { background: rgba(255,255,255,0.30); }
    main 640px media query, or the later base rules would win. */
 @media (max-width: 640px) {
   .home-view { padding: 32px 20px 48px; }
-  .home-title { font-size: 25px; }
+  .home-greeting { font-size: 19px; }
+  .home-title { font-size: 14px; }
   .home-subtitle { font-size: 13.5px; margin-bottom: 24px; }
   .home-boards-grid { gap: 14px; }
   .home-board-card {
@@ -4057,3 +4066,63 @@ body[data-boot="board"] .sk-board { display: flex; }
 .day-chip-work { background: transparent; color: var(--chip); border-color: var(--chip); }
 .priority-subject, .schedule-task-subject, .weekly-item-badge { background: var(--chip); }
 .weekly-item-badge-work { background: transparent; color: var(--chip); border-color: var(--chip); }
+
+/* ══════════════════════════════
+   TASKNEST POP-UPS (dialogs.js) — replace the browser's gray boxes
+══════════════════════════════ */
+.tn-dialog-overlay {
+  position: fixed; inset: 0; z-index: 10000;
+  background: rgba(0,0,0,0.45);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  animation: tn-dialog-bg-in 0.15s ease-out;
+}
+.tn-dialog-overlay .tn-dialog { width: 380px; animation: tn-dialog-in 0.15s ease-out; }
+.tn-dialog-overlay.closing { animation: tn-dialog-bg-out 0.12s ease-in forwards; }
+.tn-dialog-overlay.closing .tn-dialog { animation: tn-dialog-out 0.12s ease-in forwards; }
+@keyframes tn-dialog-bg-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tn-dialog-bg-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes tn-dialog-in  { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes tn-dialog-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.97); } }
+@media (prefers-reduced-motion: reduce) {
+  .tn-dialog-overlay, .tn-dialog-overlay .tn-dialog { animation: none !important; }
+}
+.tn-dialog-msg { font-size: 14px; line-height: 1.5; color: var(--text-2); margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.tn-dialog-header h3, .tn-dialog h3 { overflow-wrap: anywhere; }
+.tn-dialog-form { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; }
+.tn-dialog-label { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.tn-dialog-input {
+  width: 100%; padding: 9px 12px; margin-bottom: 10px;
+  border: 1px solid var(--border); border-radius: 8px;
+  font-size: 14px; background: var(--surface-2); color: var(--text);
+}
+.tn-dialog-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.15); }
+.tn-dialog-shake { animation: tn-shake 0.3s; border-color: #dc2626; }
+@keyframes tn-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.tn-dialog-actions { flex-wrap: wrap; }
+.tn-dialog-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn-danger {
+  background: #dc2626; color: #fff; border: none;
+  border-radius: 8px; padding: 8px 18px;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-danger:hover { background: #b91c1c; }
+.btn-danger-soft {
+  background: transparent; color: #dc2626; border: 1px solid rgba(220,38,38,0.55);
+  border-radius: 8px; padding: 8px 16px;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: background 0.15s;
+}
+.btn-danger-soft:hover { background: rgba(220,38,38,0.1); }
+[data-theme="dark"] .btn-danger-soft { color: #f87171; border-color: rgba(248,113,113,0.55); }
+/* touch-only screens: bigger tap targets */
+@media not all and (any-pointer: fine) {
+  .tn-dialog-actions button { min-height: 44px; }
+  .tn-dialog-input { font-size: 16px; }   /* no iPhone zoom */
+}
+
+/* Settings save by themselves → a quiet "Saved ✓" next to Done */
+.settings-actions { align-items: center; }
+.settings-saved { margin-right: auto; font-size: 13px; color: var(--muted); opacity: 0; transition: opacity 0.25s; }
+.settings-saved.show { opacity: 1; }

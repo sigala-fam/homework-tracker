@@ -25,10 +25,10 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing50" />
+  <link rel="stylesheet" href="style.css?v=landing51" />
   <!-- Paper design (default). Customize → Design → "Classic" switches this
        file off to bring back the original look. -->
-  <link rel="stylesheet" href="paper.css?v=landing50" id="paperCss" />
+  <link rel="stylesheet" href="paper.css?v=landing51" id="paperCss" />
   <script>
     // Pick the design before anything draws, so Classic users never see a
     // flash of Paper.
@@ -335,7 +335,7 @@
           <button class="profile-menu-item" id="ddThemeToggle"><span class="tn-icon" data-icon="moon"></span> Toggle Theme</button>
           <button class="profile-menu-item" id="ddOpenCustomize"><span class="tn-icon" data-icon="palette"></span> Customize</button>
           <button class="profile-menu-item" id="ddOpenSettings"><span class="tn-icon" data-icon="gear"></span> Settings</button>
-          <button class="profile-menu-item" id="ddOpenClasses"><span class="tn-icon" data-icon="list"></span> Classes</button>
+          <button class="profile-menu-item" id="ddOpenClasses"><span class="tn-icon" data-icon="list"></span> Groups &amp; columns</button>
           <button class="profile-menu-item" id="ddWhatsNew"><span class="tn-icon" data-icon="sparkle"></span> What's New</button>
           <button class="profile-menu-item" id="ddSuggest"><span class="tn-icon" data-icon="bulb"></span> Suggest a feature</button>
 
@@ -521,7 +521,7 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="taskSubject">Which class?</label>
+            <label for="taskSubject">Which group?</label>
             <select id="taskSubject" required></select>
           </div>
           <div class="form-group">
@@ -573,18 +573,18 @@
   <div class="modal-overlay hidden" id="classesOverlay">
     <div class="modal modal-wide">
       <div class="modal-header">
-        <h3>Manage Classes &amp; Columns</h3>
+        <h3>Groups &amp; Columns</h3>
         <button class="modal-close" id="closeClasses" aria-label="Close">✕</button>
       </div>
 
       <!-- Columns section -->
       <div class="manage-section">
         <h4 class="settings-heading">Columns</h4>
-        <p class="modal-hint">Your board columns — like A-Day, B-Day, or a club.</p>
+        <p class="modal-hint">The big columns on your board, like Monday, School, or Weekend.</p>
         <div id="columnsList" class="columns-manage-list"></div>
         <div class="add-column-inline">
           <input type="color" id="newColColorModal" value="#6366F1" class="color-picker" />
-          <input type="text" id="newColNameModal" placeholder="New column (e.g. C-Day, Theater…)" />
+          <input type="text" id="newColNameModal" placeholder="New column (e.g. Weekend, Projects…)" />
           <button class="btn-save" id="addColumnModalBtn">Add Column</button>
         </div>
       </div>
@@ -593,14 +593,14 @@
 
       <!-- Classes section -->
       <div class="manage-section">
-        <h4 class="settings-heading">Classes</h4>
-        <p class="modal-hint">Add, rename, recolour, set importance, or remove your classes.</p>
+        <h4 class="settings-heading">Groups</h4>
+        <p class="modal-hint">The colored boxes inside a column, like Science, Robot Club, or Chores. Add, rename, recolor, set importance, or remove them.</p>
         <div id="classesList" class="classes-list"></div>
         <div class="add-class-form">
-          <h4>Add a new class</h4>
+          <h4>Add a new group</h4>
           <div class="add-class-row">
             <input type="color" id="newClassColor" value="#6366F1" class="color-picker" />
-            <input type="text" id="newClassName" placeholder="Class name (e.g. Physics)" />
+            <input type="text" id="newClassName" placeholder="Group name (e.g. Science, Chores)" />
             <select id="newClassDay"></select>
             <button class="btn-save" id="addClassBtn">Add</button>
           </div>
@@ -857,8 +857,8 @@
       </div>
 
       <div class="settings-section">
-        <h4 class="settings-heading">Daily Study Hours</h4>
-        <p class="modal-hint">How many hours do you have for homework each day of the week?</p>
+        <h4 class="settings-heading">Free time each day</h4>
+        <p class="modal-hint">About how many hours you can spend on tasks each day. TaskNest only fills about three quarters of it, so you have breathing room.</p>
         <div class="hours-grid">
           <div class="hours-row"><label>Monday</label>    <input type="number" class="hours-input" data-day="mon" min="0" max="12" step="0.5" /></div>
           <div class="hours-row"><label>Tuesday</label>   <input type="number" class="hours-input" data-day="tue" min="0" max="12" step="0.5" /></div>
@@ -871,8 +871,8 @@
       </div>
 
       <div class="settings-section">
-        <h4 class="settings-heading">Work Time Window <span class="settings-optional">Optional</span></h4>
-        <p class="modal-hint">Set the hours you're actually free to study each day. Events during this window are automatically treated as blocked time. If your work window ends and you still have unfinished tasks, the schedule moves them to the next available day.</p>
+        <h4 class="settings-heading">Exact free times <span class="settings-optional">Optional</span></h4>
+        <p class="modal-hint">Turn a day on to set the exact times you're free, like 3:00 to 6:00 PM. For that day, this <strong>replaces</strong> the hours above, and calendar events during those times are taken out. Anything that doesn't fit moves to the next day with room.</p>
         <div class="work-hours-grid">
           <div class="work-hours-row">
             <span class="work-hours-day-label">Mon</span>
@@ -934,9 +934,9 @@
         </label>
       </div>
 
-      <div class="form-actions">
-        <button class="btn-cancel" id="cancelSettings">Cancel</button>
-        <button class="btn-save" id="saveSettingsBtn">Save Settings</button>
+      <div class="form-actions settings-actions">
+        <span class="settings-saved" id="settingsSaved" role="status" aria-live="polite"></span>
+        <button class="btn-save" id="saveSettingsBtn">Done</button>
       </div>
     </div>
   </div>
@@ -1071,7 +1071,7 @@
       </div>
       <div class="customize-tab-body" id="bgTabColor">
         <div class="customize-color-row">
-          <input type="color" id="bgColorPicker" value="#ede8df" class="customize-color-input" />
+          <input type="color" id="bgColorPicker" value="#e8ddcb" class="customize-color-input" />
           <span class="customize-hint">Pick any color</span>
         </div>
       </div>
@@ -1125,8 +1125,9 @@
 
   <!-- ?v= busts stale browser caches on deploy — bump it (here and on the
        midnight.js import inside app.js) whenever the scripts change. -->
-  <script src="icons.js?v=landing50" defer></script>
-  <script src="picker.js?v=landing50" defer></script>
-  <script type="module" src="app.js?v=landing50"></script>
+  <script src="icons.js?v=landing51" defer></script>
+  <script src="picker.js?v=landing51" defer></script>
+  <script src="dialogs.js?v=landing51" defer></script>
+  <script type="module" src="app.js?v=landing51"></script>
 </body>
 </html>
