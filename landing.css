@@ -1,0 +1,220 @@
+/* ══ TaskNest front page: fixed dark "ink" look (Version 2.12) ══════════
+   The front page has its own colors taken from the paper-tile logo:
+   ink black background, cream words, a cream button with a hard shadow,
+   and light purple + green accents (yellow stays on sticky notes). It does NOT follow light/dark mode,
+   so it looks the same on every device. The sign-in card and the app
+   itself still follow light/dark (style.css + paper.css).
+   Every section is at least one screen tall. */
+
+/* ── colors: only inside the front page ── */
+#welcomeScreen {
+  --bg:            #18140e;   /* the logo's ink */
+  --surface:       #221d16;
+  --surface-2:     #2a241b;
+  --surface-3:     #342c21;
+  --border:        #3f362a;
+  --border-soft:   #2f281f;
+  --text:          #fffdf9;   /* the logo's cream */
+  --text-2:        #e8ddcb;   /* the logo's tan */
+  --muted:         #b9ad97;   /* 8:1 on ink, passes 4.5:1 */
+  --accent:        #a78bfa;   /* light TaskNest purple (was yellow #f2c94c) */
+  --accent-hover:  #c4b5fd;
+  --accent-light:  rgba(167, 139, 250, 0.16);
+  --accent-soft:   rgba(167, 139, 250, 0.16);
+  --accent-border: rgba(167, 139, 250, 0.5);
+  --green:         #5ad68c;
+  --chip:          #2a241b;
+  --col-bg:        #221d16;
+  --shadow-sm:     0 1px 3px rgba(0,0,0,0.4);
+  --shadow-lg:     0 18px 50px rgba(0,0,0,0.55);
+  --logo-tile:     #fffdf9;
+  --logo-ink:      #18140e;
+  --logo-edge:     #fffdf9;
+  --logo-shadow:   2px 2px 0 #a78bfa;
+  background: var(--bg);
+  color: var(--text);
+  color-scheme: dark;
+}
+.login-overlay.landing-mode { background: #18140e; }
+
+/* ── top bar ── */
+#welcomeScreen .landing-bar {
+  background: color-mix(in srgb, #18140e 80%, transparent);
+  border-bottom-color: #2f281f;
+}
+#welcomeScreen .landing-bar-logo { color: var(--text); }
+#welcomeScreen .btn-landing-login {
+  background: transparent; color: var(--text);
+  border: 1.5px solid #5a4e3d;
+}
+#welcomeScreen .btn-landing-login:hover { background: var(--text); color: #18140e; border-color: var(--text); }
+
+/* ── the main button: a cream tile with a hard purple shadow, like the logo ── */
+#welcomeScreen .btn-get-started {
+  background: #fffdf9; color: #18140e;
+  border: 2px solid #fffdf9; border-radius: 12px;
+  box-shadow: 5px 5px 0 #a78bfa;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s;
+}
+#welcomeScreen .btn-get-started:hover { background: #f5f0ff; transform: translate(-1px, -1px); box-shadow: 6px 6px 0 #a78bfa; }
+#welcomeScreen .btn-get-started:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 #a78bfa; }
+#welcomeScreen .btn-get-started:focus-visible { outline: 3px solid var(--green); outline-offset: 4px; }
+/* links (like the help email) stay TaskNest purple, lightened so it reads on ink */
+#welcomeScreen { --link: #c4b5fd; }
+#welcomeScreen .btn-text-link:hover { color: var(--link); }
+
+/* Midnight is a black cat on a black page: a thin cream glow keeps her visible */
+#welcomeScreen .button-cat-pose { filter: drop-shadow(0 0 1.5px rgba(255,253,249,0.55)); }
+
+/* ── 1. Hero: the words fill the first screen, the demo board peeks in below ── */
+#welcomeScreen .landing-hero {
+  min-height: 0; max-width: 1240px; justify-content: flex-start;
+  gap: 0; padding: 0 24px 12vh;
+}
+#welcomeScreen .landing-hero-text {
+  min-height: calc(100svh - 54px - 150px);
+  justify-content: center; padding: 48px 0 40px;
+}
+#welcomeScreen .landing-h1 {
+  font-size: clamp(42px, 7.2vw, 100px); line-height: 1.02; letter-spacing: -0.03em;
+  font-weight: 600; max-width: 18ch; margin-bottom: 22px;
+}
+#welcomeScreen .landing-hero-sub { color: var(--text-2); font-size: clamp(18px, 1.9vw, 23px); margin-bottom: 64px; }
+#welcomeScreen .landing-hero-btn { padding: 17px 34px; font-size: 17px; }
+#welcomeScreen .landing-hero-login { margin-top: 22px; }
+
+/* the demo board: a lit-up window on the dark page */
+#welcomeScreen .hero-demo {
+  border: 1px solid #4a4032; border-radius: 16px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.5), 0 30px 80px rgba(0,0,0,0.6);
+}
+#welcomeScreen .bp-appbar { border-radius: 16px 16px 0 0; }
+#welcomeScreen .bp-live { color: var(--text-2); }
+#welcomeScreen .bp-live-dot { background: var(--green); }
+#welcomeScreen .bp-tabs button.on { background: var(--text); color: #18140e; }
+#welcomeScreen .bp-box::after { border-color: #18140e; }   /* ink check on a purple box */
+#welcomeScreen .bp-col { background: #1d1912; }
+#welcomeScreen .bp-card { background: var(--surface-2); }
+#welcomeScreen .bp-soon { color: #fcd34d; border-color: #92400e; }
+#welcomeScreen .bp-note { background: #f7d65a; color: #18140e; }
+#welcomeScreen .bp-note-blue { background: #8fd3ff; color: #18140e; }
+#welcomeScreen .demo-tip { background: var(--text); color: #18140e; }
+#welcomeScreen .demo-tip-primary { background: #18140e; color: var(--text); }
+#welcomeScreen .demo-tip-secondary { border-color: rgba(24,20,14,0.35) !important; }
+
+/* ── 2–4. Board, Calendar, Plan: one full screen each ── */
+#welcomeScreen .landing-showcase { padding-top: 0; padding-bottom: 0; }
+#welcomeScreen .showcase {
+  min-height: 100svh; max-width: 1180px;
+  padding: 12vh 0; align-content: center;
+}
+#welcomeScreen .showcase + .showcase { border-top: 1px solid #2f281f; }
+#welcomeScreen .landing-h2 {
+  font-size: clamp(32px, 4.6vw, 58px); line-height: 1.08; letter-spacing: -0.02em;
+  font-weight: 600; margin-bottom: 22px;
+}
+#welcomeScreen .landing-lead { font-size: clamp(16px, 1.35vw, 18.5px); color: var(--text-2); }
+#welcomeScreen .showcase-pic { background: var(--surface); border-color: #4a4032; box-shadow: 0 30px 80px rgba(0,0,0,0.5); }
+#welcomeScreen .spb-card { background: var(--surface-2); }
+#welcomeScreen .spb-sticky { background: #f7d65a; color: #18140e; }
+
+/* phones and small laptops: sections can grow taller than the screen */
+@media (max-width: 860px) {
+  #welcomeScreen .landing-hero-text { min-height: calc(100svh - 54px - 90px); }
+  #welcomeScreen .showcase { min-height: 0; padding: 72px 0; }
+}
+@media (max-height: 620px) {
+  #welcomeScreen .landing-hero-text, #welcomeScreen .showcase { min-height: 0; }
+}
+
+/* bigger pictures so each full-screen section feels filled */
+@media (min-width: 861px) {
+  #welcomeScreen .showcase { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  #welcomeScreen .showcase-flip { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+  #welcomeScreen .showcase-wide { grid-template-columns: 1fr; }
+  #welcomeScreen .sp-board { padding: 40px; gap: 26px; font-size: 1.12em; }
+}
+
+/* ── 3. Calendar: a big, wide calendar ── */
+#welcomeScreen .sp-cal { padding: 30px; }
+#welcomeScreen .spc-head b { font-size: 20px; }
+#welcomeScreen .spc-dow { color: var(--muted); }
+#welcomeScreen .spc-day { color: var(--text-2); }
+/* today: only the date gets a small filled circle, the box stays plain */
+#welcomeScreen .spc-today { background: none; box-shadow: none; font-weight: 400; }
+#welcomeScreen .spc-num {
+  align-self: flex-start; display: inline-grid; place-items: center;
+  min-width: 22px; height: 22px; padding: 0 4px; margin: -3px 0 0 -3px; border-radius: 999px;
+  background: var(--accent); color: #18140e; font-weight: 700; font-size: 11.5px;
+}
+/* a clicked day: just a little lighter, like hovering (the pop-up shows which day) */
+#welcomeScreen #demoPanelCal .spc-day.is-picked { background: var(--surface-2); box-shadow: none; }
+#welcomeScreen #demoPanelCal .spc-day[data-day]:hover { background: var(--surface-2); }
+#welcomeScreen .spc-day i {
+  color: color-mix(in srgb, var(--c) 45%, #fffdf9);
+  background: color-mix(in srgb, var(--c) 24%, transparent);
+}
+@media (min-width: 861px) { #welcomeScreen .showcase-wide .spc-day { min-height: 96px; } }
+
+/* ── 4. Plan ── */
+#welcomeScreen .sp-plan { padding: 34px 36px; }
+#welcomeScreen .spp-item { background: var(--surface-2); }
+#welcomeScreen .spp-day { color: var(--text); }
+
+/* ── 5–7. Also in TaskNest, the story, Midnight: one screen each ── */
+#welcomeScreen .landing-section { background: var(--bg); }
+#welcomeScreen .landing-section-alt,
+#welcomeScreen #landingGoal,
+#welcomeScreen .landing-midnight {
+  min-height: 100svh; display: flex; flex-direction: column; justify-content: center;
+  padding: 12vh 24px; border-top: 1px solid #2f281f;
+}
+#welcomeScreen .landing-section-alt .landing-inner,
+#welcomeScreen #landingGoal .landing-inner,
+#welcomeScreen .landing-midnight .landing-inner { width: 100%; }
+
+/* Also in TaskNest: three big columns */
+#welcomeScreen .landing-inner { max-width: 1180px; }
+#welcomeScreen .landing-h2-small { font-size: clamp(32px, 4.6vw, 58px); }
+#welcomeScreen .landing-features { margin-top: 64px; }
+#welcomeScreen .landing-feature { border-color: #3f362a; padding-top: 8px; padding-bottom: 8px; }
+#welcomeScreen .landing-feature h3 { font-size: 21px; margin: 18px 0 10px; }
+#welcomeScreen .landing-feature p { font-size: 16px; line-height: 1.7; color: var(--text-2); }
+
+/* the story: a letter in big, easy-to-read words */
+#welcomeScreen #landingGoal .landing-inner { max-width: 760px; text-align: left; }
+#welcomeScreen .landing-story { margin: 36px 0 0; max-width: none; }
+#welcomeScreen .landing-story p { font-size: clamp(17px, 1.5vw, 20px); line-height: 1.8; color: var(--text-2); margin-bottom: 20px; }
+#welcomeScreen .landing-story-sign { color: var(--accent) !important; font-weight: 600; margin-top: 30px; }
+
+/* Midnight, then the last button right under her, sharing one screen */
+#welcomeScreen .landing-midnight { min-height: 0; padding-bottom: 6vh; }
+#welcomeScreen .landing-midnight-inner { text-align: left; gap: clamp(32px, 6vw, 80px); align-items: center; }
+#welcomeScreen .landing-midnight-scene { max-width: 620px; }
+#welcomeScreen .landing-cta { padding: 6vh 24px 16vh; }
+#welcomeScreen .landing-cta .landing-lead { margin-top: 4px; }
+#welcomeScreen .landing-cta-btn { padding: 17px 34px; font-size: 17px; }
+
+/* footer */
+#welcomeScreen .site-footer { background: #120f0a; border-top-color: #2f281f; }
+#welcomeScreen .site-footer-logo { color: var(--text); }
+#welcomeScreen .site-footer-links a:hover, #welcomeScreen .site-footer-help a { color: var(--link); }
+
+@media (max-width: 860px) {
+  #welcomeScreen .landing-section-alt,
+  #welcomeScreen #landingGoal,
+  #welcomeScreen .landing-midnight { min-height: 0; padding: 72px 20px; }
+  #welcomeScreen .landing-midnight-inner { text-align: center; grid-template-columns: 1fr; }
+  #welcomeScreen .landing-features { margin-top: 32px; }
+  #welcomeScreen .landing-feature { padding: 26px 0; }
+  #welcomeScreen .landing-feature:first-child { padding-top: 0; }
+}
+
+/* Also in TaskNest: thin line icons in a small tile */
+#welcomeScreen .landing-feature-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; border-radius: 12px;
+  border: 1px solid #4a4032; background: var(--surface);
+  color: var(--accent);
+}
+#welcomeScreen .landing-feature-icon svg.line-icon { width: 28px; height: 28px; }

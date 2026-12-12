@@ -22,7 +22,7 @@ A homework and study planner that runs in your web browser. It organizes assignm
 - **Settings save by themselves** — change something and it's saved right away
 - **Works on phones and tablets** — the layout rearranges to fit any screen, and the board works with touch (drag, pinch to zoom)
 - **Developer Mode** — log how long tasks actually took and see accuracy stats per group
-- **Front page with a live demo** — before signing up, people can try a sample board right on the page: check tasks off, click a calendar day for its pop-up, and cross off Plan pieces, with a short guided tour. Big Board, Calendar and Plan sections fade in as you scroll, and Midnight the pixel cat lies on the sign-up buttons
+- **Front page with a live demo** — before signing up, people can try a sample board right on the page: check tasks off, click a calendar day for its pop-up, and cross off Plan pieces, with a short guided tour. The front page has its own dark look in the logo's colors (it stays the same in light and dark mode), each part fills one screen as you scroll, and Midnight the pixel cat lies on the sign-up buttons
 - **Loading skeleton** — soft gray placeholder shapes while TaskNest checks if you're signed in, so the screen never flashes the wrong page
 - **Privacy Policy, Terms of Use, Cookies & Contact pages** — written in plain, friendly language, each with a "quick version" at the top
 - **Safer sign-up** — 8+ character passwords with a weak / okay / strong meter, plus age and Terms checkboxes
@@ -43,7 +43,7 @@ Version numbers work like this:
 
 To add an update, copy a version block in `updates.html`, put it at the top, bump the number, and update the "Latest" box.
 
-Design files: `style.css` is the Classic design plus everything shared; `paper.css` is the Paper design on top of it (switching to Classic turns `paper.css` off). New-look styles go in `paper.css`.
+Design files: `style.css` is the Classic design plus everything shared; `paper.css` is the Paper design on top of it (switching to Classic turns `paper.css` off). New-look styles go in `paper.css`. The front page's fixed dark look lives in `landing.css`.
 
 ---
 
