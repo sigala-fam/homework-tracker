@@ -2,8 +2,8 @@
    Self-contained on purpose: these pages don't load the whole app.
    Colours match style.css; data-theme follows the app's light/dark choice. */
 :root {
-  --bg: #ede8df; --surface: #ffffff; --border: #d8d0c4;
-  --text: #18140e; --muted: #7a7064; --accent: #6D28D9;
+  --bg: #ecebe8; --surface: #ffffff; --border: #d8d6d0;   /* same warm-gray canvas as the app (Dec 12) */
+  --text: #24231f; --muted: #66645d; --accent: #6D28D9;
   --accent-grad: linear-gradient(135deg, #6D28D9, #9333EA);
   --logo-tile: #fffdf9; --logo-ink: #18140e; --logo-edge: #18140e; --logo-shadow: 2px 2px 0 #18140e;
 }

@@ -13,16 +13,18 @@ a:focus-visible,
 
 /* ── Light Theme ── */
 :root {
-  /* #12 (Dec 8): warmer, slightly darker "paper tan" light theme */
-  --bg:                #e8ddcb;
-  --surface:           #fffdf9;
-  --surface-2:         #f6efe4;
-  --surface-3:         #ece2d3;
-  --border:            #d3c5ae;
-  --border-soft:       #e2d6c3;
-  --text:              #18140e;
-  --text-2:            #4a4338;
-  --muted:             #615749;   /* darker so gray text passes contrast (4.5:1) on tan */
+  /* Phase 2 (Dec 12): Milanote-style light theme (was beige "paper tan").
+     A soft warm-gray canvas with a dot grid (paper.css), light columns,
+     white cards with a soft shadow. */
+  --bg:                #ecebe8;
+  --surface:           #ffffff;
+  --surface-2:         #f6f5f2;
+  --surface-3:         #ecebe7;
+  --border:            #d8d6d0;
+  --border-soft:       #e4e2dd;
+  --text:              #24231f;
+  --text-2:            #4a4842;
+  --muted:             #66645d;   /* gray text that still passes contrast (4.5:1) on the canvas */
   --accent:            #6D28D9;
   --accent-hover:      #5B21B6;
   --accent-grad:       linear-gradient(135deg, #6D28D9, #9333EA);
@@ -36,14 +38,14 @@ a:focus-visible,
   --accent-light:      #F3EEFF;
   --accent-soft:       #F3EEFF;
   --accent-border:     #C4B5FD;
-  --shadow-sm:         0 1px 4px rgba(0,0,0,0.10), 0 1px 2px rgba(0,0,0,0.07);
+  --shadow-sm:         0 1px 2px rgba(16,24,40,0.06), 0 1px 3px rgba(16,24,40,0.08);
   --shadow:            0 4px 14px rgba(0,0,0,0.12);
   --shadow-lg:         0 8px 32px rgba(0,0,0,0.18);
   --shadow-card:       0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06), 0 8px 20px rgba(0,0,0,0.03);
   --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.05), 0 8px 24px rgba(0,0,0,0.10), 0 16px 32px rgba(0,0,0,0.04);
   --ease:              cubic-bezier(0.4, 0, 0.2, 1);
   --radius:            14px;
-  --col-bg:            #ded1bc;
+  --col-bg:            #f5f4f1;
   --star-color:        #F59E0B;
 }
 
@@ -99,7 +101,7 @@ body {
   gap: 12px;
   padding: 0 20px;
   height: 52px;
-  background: rgba(254, 252, 249, 0.78);
+  background: rgba(255, 255, 255, 0.9);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   border-bottom: 1px solid rgba(221,214,203,0.7);
@@ -377,8 +379,8 @@ body {
 .status-line > .status-item:last-child  { flex: none; }
 .status-item strong { color: var(--text-2); font-weight: 700; }
 .status-item.warn strong { color: #B45309; }
-.status-item.status-urgent { color: #dc2626; font-weight: 600; }
-.status-item.status-urgent strong { color: #b91c1c; }
+.status-item.status-urgent { color: #b91c1c; font-weight: 600; }
+.status-item.status-urgent strong { color: #991b1b; }
 [data-theme="dark"] .status-item.status-urgent { color: #f87171; }
 [data-theme="dark"] .status-item.status-urgent strong { color: #fca5a5; }
 .status-dot {

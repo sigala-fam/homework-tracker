@@ -17,7 +17,7 @@ A homework and study planner that runs in your web browser. It organizes assignm
 - **Events** — add your own clubs (with their own colors) and personal events alongside homework, including ones that repeat every week
 - **Two designs** — the calm, slim **Paper** look (default) or the original **Classic** look. Switch anytime in Customize → Design
 - **Customize** — change the background, font (Serif fancy titles is the default), and flat or tinted columns
-- **Dark mode** — toggle between light and dark (the light theme is a warm paper tan)
+- **Light and dark mode** — light mode is a soft warm-gray canvas with a faint dot grid, light columns and white cards (Milanote-style); dark mode has the same dots. The dots move and zoom with the board
 - **TaskNest-style pop-ups** — friendly "Are you sure?" boxes with a red Delete button instead of the browser's gray ones, and Esc closes every window
 - **Settings save by themselves** — change something and it's saved right away
 - **Works on phones and tablets** — the layout rearranges to fit any screen, and the board works with touch (drag, pinch to zoom)

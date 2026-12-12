@@ -669,6 +669,13 @@ function initColumnPositions() {
 function applyCanvasTransform() {
   const canvas = document.getElementById('boardCanvas');
   if (canvas) canvas.style.transform = `translate(${canvasPanX}px, ${canvasPanY}px) scale(${canvasZoom})`;
+  // the background dot grid (paper.css) follows the board as it moves and zooms
+  const view = document.getElementById('boardView');
+  if (view) {
+    view.style.setProperty('--pan-x', canvasPanX + 'px');
+    view.style.setProperty('--pan-y', canvasPanY + 'px');
+    view.style.setProperty('--zoom', canvasZoom);
+  }
   const label = document.getElementById('canvasZoomLabel');
   if (label) label.textContent = Math.round(canvasZoom * 100) + '%';
   // panning or zooming moves every column, so her map is now stale
@@ -4666,7 +4673,7 @@ document.getElementById('bgImageUpload').addEventListener('change', e => {
 // BG reset
 document.getElementById('bgReset').addEventListener('click', () => {
   const s = getStyle(); s.bg = null; saveStyle(s); applyBg(null);
-  document.getElementById('bgColorPicker').value = '#ede8df';
+  document.getElementById('bgColorPicker').value = '#ecebe8';
   document.querySelectorAll('.gradient-swatch').forEach(sw => sw.classList.remove('active'));
   document.getElementById('bgImageUrl').value = '';
 });

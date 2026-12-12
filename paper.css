@@ -297,3 +297,27 @@
 /* Section labels in the day pop-up: normal letters like the rest */
 .day-detail.is-popup .detail-section-label { text-transform: none; letter-spacing: 0; font-size: 11px; }
 .schedule-study-window { text-transform: none; letter-spacing: 0; font-size: 11px; }
+
+/* ══════════════════════════════════════════════════════════
+   CANVAS LOOK, PHASE 2 (Dec 12, Milanote-style) — light and dark.
+   The colors are in style.css :root / [data-theme="dark"].
+   The dot grid sits on the board's background only (columns are
+   solid, so no dots show through them) and moves + zooms with the
+   board: applyCanvasTransform() in app.js sets --pan-x, --pan-y
+   and --zoom on #boardView. A custom background from Customize
+   (body[data-bg]) turns the dots off.
+══════════════════════════════════════════════════════════ */
+:root { --dot: #cdcac3; }
+[data-theme="dark"] { --dot: #3a3631; }
+html:not([data-theme="dark"]) body { background-image: none; }
+body:not([data-bg]) .board-view {
+  background-image: radial-gradient(circle, var(--dot) 1.1px, transparent 1.5px);
+  background-size: calc(22px * var(--zoom, 1)) calc(22px * var(--zoom, 1));
+  background-position: var(--pan-x, 0px) var(--pan-y, 0px);
+}
+/* light columns with a thin edge; white cards with a soft shadow, like cards on a desk */
+html:not([data-theme="dark"]) .board-column { border: 1px solid var(--border-soft); box-shadow: none; }
+html:not([data-theme="dark"]) .subject-group {
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 3px 10px rgba(0,0,0,0.06);
+}
