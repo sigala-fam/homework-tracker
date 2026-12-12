@@ -4,10 +4,13 @@
 :root {
   --bg: #ede8df; --surface: #ffffff; --border: #d8d0c4;
   --text: #18140e; --muted: #7a7064; --accent: #6D28D9;
+  --accent-grad: linear-gradient(135deg, #6D28D9, #9333EA);
+  --logo-grad: linear-gradient(135deg, #A855F7, #EC4899);
 }
 [data-theme="dark"] {
   --bg: #1d1b18; --surface: #272420; --border: #3d3a35;
   --text: #f0ebe2; --muted: #9a948c; --accent: #A78BFA;
+  --accent-grad: linear-gradient(135deg, #7C3AED, #9333EA);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -15,8 +18,17 @@ body {
   background: var(--bg); color: var(--text);
   min-height: 100vh; display: flex; flex-direction: column;
 }
-.logo-task { color: var(--text); }
-.logo-nest { color: var(--accent); }
+/* The logo looks the same as in the app (style.css "TaskNest Wordmark"):
+   the check-mark tile, then bold "Task" + light "Nest" in Inter, purple gradient. */
+.logo-task, .logo-nest {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -0.5px;
+  background: var(--accent-grad);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.logo-task { font-weight: 800; }
+.logo-nest { font-weight: 300; }
 
 .page-bar {
   display: flex; align-items: center; justify-content: space-between;
@@ -24,11 +36,11 @@ body {
   border-bottom: 1px solid var(--border);
 }
 .page-bar a { text-decoration: none; }
-.page-logo { display: flex; align-items: center; gap: 8px; font: 700 18px Georgia, serif; }
+.page-logo { display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 1; }
 .page-logo-icon {
   width: 28px; height: 28px; border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #A855F7, #EC4899);
+  background: var(--logo-grad);
 }
 .page-home { font-size: 14px; font-weight: 600; color: var(--accent); }
 
@@ -44,7 +56,7 @@ h1 { font: 700 clamp(24px, 5vw, 32px)/1.25 Georgia, serif; margin: 14px 0 12px; 
 .page-back {
   display: inline-block; margin-top: 26px; padding: 12px 22px; border-radius: 12px;
   color: #fff; font-weight: 700; text-decoration: none;
-  background: linear-gradient(135deg, #A855F7, #EC4899);
+  background: var(--accent);
 }
 
 .site-footer {
@@ -52,7 +64,7 @@ h1 { font: 700 clamp(24px, 5vw, 32px)/1.25 Georgia, serif; margin: 14px 0 12px; 
   padding: 32px 20px; text-align: center;
   display: flex; flex-direction: column; align-items: center; gap: 14px;
 }
-.site-footer-logo { font: 700 18px Georgia, serif; }
+.site-footer-logo { font-size: 18px; }
 .site-footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
 .site-footer-links a { font-size: 14px; color: var(--muted); text-decoration: none; }
 .site-footer-links a:hover, .site-footer-links a[aria-current] { color: var(--accent); text-decoration: underline; }

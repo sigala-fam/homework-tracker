@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100" width="840" height="200">
-  <!-- The original TaskNest logo (May 27, 2026): the gradient icon next to the
-       gradient "TaskNest" words (bold "Task", light "Nest", Inter font). -->
+  <!-- The original TaskNest logo (May 27, 2026): the purple-to-pink icon next to the
+       purple "TaskNest" words (bold "Task", light "Nest", Inter font). -->
   <defs>
     <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#A855F7"/>
       <stop offset="100%" stop-color="#EC4899"/>
     </linearGradient>
     <linearGradient id="t" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#A855F7"/>
-      <stop offset="100%" stop-color="#EC4899"/>
+      <stop offset="0%" stop-color="#6D28D9"/>
+      <stop offset="100%" stop-color="#9333EA"/>
     </linearGradient>
   </defs>
   <rect x="10" y="18" width="64" height="64" rx="15" fill="url(#g)"/>

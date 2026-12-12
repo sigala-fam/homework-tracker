@@ -26,6 +26,7 @@ a:focus-visible,
   --accent:            #6D28D9;
   --accent-hover:      #5B21B6;
   --accent-grad:       linear-gradient(135deg, #6D28D9, #9333EA);
+  --logo-grad:         linear-gradient(135deg, #A855F7, #EC4899);   /* the logo's check-mark tile (also legal.css + favicon) */
   --accent-light:      #F3EEFF;
   --accent-soft:       #F3EEFF;
   --accent-border:     #C4B5FD;
@@ -151,15 +152,16 @@ body {
   border-radius: 1px;
 }
 
-/* header wordmark size */
+/* header wordmark: the same tile + words as the front page */
+.header .logo-wordmark { flex-direction: row; align-items: center; gap: 8px; }
 .header .logo-wordmark .logo-task,
-.header .logo-wordmark .logo-nest { font-size: 22px; }
+.header .logo-wordmark .logo-nest { font-size: 20px; }
 
 /* login logo icon */
 .login-logo-icon {
   width: 68px;
   height: 68px;
-  background: var(--accent-grad);
+  background: var(--logo-grad);
   border-radius: 18px;
   display: flex;
   align-items: center;
@@ -3416,7 +3418,7 @@ body[data-bg="image"] .status-dot { background: rgba(255,255,255,0.30); }
 .landing-bar-icon {
   width: 28px; height: 28px; border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #A855F7, #EC4899);
+  background: var(--logo-grad);
 }
 .btn-landing-login {
   font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1;

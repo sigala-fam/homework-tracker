@@ -25,10 +25,10 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing60" />
+  <link rel="stylesheet" href="style.css?v=landing61" />
   <!-- Paper design (default). Customize → Design → "Classic" switches this
        file off to bring back the original look. -->
-  <link rel="stylesheet" href="paper.css?v=landing60" id="paperCss" />
+  <link rel="stylesheet" href="paper.css?v=landing61" id="paperCss" />
   <script>
     // Pick the design before anything draws, so Classic users never see a
     // flash of Paper.
@@ -361,10 +361,10 @@
   <header class="header">
     <div class="header-left">
       <button type="button" class="logo-wordmark logo-home-btn" id="logoHomeBtn" title="Go to My Boards" aria-label="TaskNest: go to My Boards">
-        <div class="logo-wordmark-row">
+        <span class="landing-bar-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" width="18" height="18"><polyline points="6,22 16,32 34,10" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="logo-wordmark-row">
           <span class="logo-task">Task</span><span class="logo-nest">Nest</span>
-        </div>
-        <div class="logo-underline"></div>
+        </span>
       </button>
       <!-- kept for JS compatibility, not visible -->
       <span class="logo" style="display:none">📚</span>
@@ -1236,10 +1236,10 @@
 
   <!-- ?v= busts stale browser caches on deploy — bump it (here and on the
        midnight.js import inside app.js) whenever the scripts change. -->
-  <script src="landing-demo.js?v=landing60" defer></script>
-  <script src="icons.js?v=landing60" defer></script>
-  <script src="picker.js?v=landing60" defer></script>
-  <script src="dialogs.js?v=landing60" defer></script>
-  <script type="module" src="app.js?v=landing60"></script>
+  <script src="landing-demo.js?v=landing61" defer></script>
+  <script src="icons.js?v=landing61" defer></script>
+  <script src="picker.js?v=landing61" defer></script>
+  <script src="dialogs.js?v=landing61" defer></script>
+  <script type="module" src="app.js?v=landing61"></script>
 </body>
 </html>
