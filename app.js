@@ -147,50 +147,57 @@ function saveSettings(s){ localStorage.setItem('hw-settings', JSON.stringify(s))
 // ── Save status (top bar) ─────────────────────────────────
 /* Every save goes through cloudSave(), which counts how many are still on
    their way to Firebase. The little status in the top bar shows:
-     Saving…   a save has taken more than a moment (quick ones don't flicker)
-     Saved     everything has reached Firebase
+     Saving…   right away on every change (kept up for at least a short
+               moment, because real saves are often too fast to see)
+     Saved ✓   everything has reached Firebase; the check gives a small pop
      Offline   no internet — changes are kept on this device and sent later
      Not saved Firebase said no (a real error) — hover for details
    setDoc's promise only finishes once Firebase has the data, which is
    exactly the "it's really saved" moment we want to show. */
+const SAVING_MIN_MS = 600;   // "Saving…" stays at least this long so you can see it
 let savesInFlight = 0;
 let saveFailed    = false;
-let savingTimer   = null;
-let showSaving    = false;   // true once a save has taken longer than a moment
+let savingSince   = 0;       // when the current "Saving…" first appeared
+let savedTimer    = null;
 const CLOUD_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 12.5h7a3 3 0 0 0 .4-5.97A4 4 0 0 0 4.2 6.6 3 3 0 0 0 4.5 12.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-function paintSaveStatus() {
+const CLOUD_CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 12.5h7a3 3 0 0 0 .4-5.97A4 4 0 0 0 4.2 6.6 3 3 0 0 0 4.5 12.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path class="save-check" d="M6 9.2l1.4 1.3L10 7.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function paintSaveStatus(justSaved) {
   const el = document.getElementById('saveStatus');
   if (!el) return;
   let state, text;
   if (!navigator.onLine)      { state = 'offline'; text = 'Offline: will save later'; }
   else if (saveFailed)        { state = 'error';   text = 'Not saved'; }
-  else if (savesInFlight > 0) { if (!showSaving && el.dataset.state) return;   // quick save: leave it as it was
-                                state = 'saving';  text = 'Saving…'; }
+  else if (savesInFlight > 0) { state = 'saving';  text = 'Saving…'; }
   else                        { state = 'saved';   text = 'Saved'; }
+  if (el.dataset.state === state && !justSaved) return;          // nothing new to show
   el.dataset.state = state;
-  el.innerHTML = `${CLOUD_SVG}<span class="save-status-text">${text}</span>`;
+  el.innerHTML = `${state === 'saved' ? CLOUD_CHECK_SVG : CLOUD_SVG}<span class="save-status-text">${text}</span>`;
+  el.classList.toggle('just-saved', !!justSaved && state === 'saved');
   el.title = state === 'error'
     ? 'TaskNest couldn’t save your last change. Check your internet, then refresh the page.'
     : state === 'offline' ? 'You’re offline. Your changes are kept on this device and will be saved when the internet comes back.'
     : state === 'saving' ? 'Saving your changes…' : 'All changes saved';
 }
 function cloudSave(ref, data, opts) {
+  if (!savesInFlight) savingSince = Date.now();
   savesInFlight++;
-  clearTimeout(savingTimer);
-  // Only show "Saving…" if it takes a moment, so quick saves don't flicker
-  savingTimer = setTimeout(() => { if (savesInFlight > 0) { showSaving = true; paintSaveStatus(); } }, 400);
+  clearTimeout(savedTimer);
+  paintSaveStatus();
   const p = setDoc(ref, data, opts);
   p.then(() => { saveFailed = false; })
    .catch(err => { saveFailed = true; console.error('Save failed:', err); })
    .finally(() => {
      savesInFlight = Math.max(0, savesInFlight - 1);
-     if (!savesInFlight) { showSaving = false; clearTimeout(savingTimer); }
-     paintSaveStatus();
+     if (savesInFlight) return;
+     // Keep "Saving…" up for a moment, then show "Saved ✓" with a little pop
+     const wait = Math.max(0, SAVING_MIN_MS - (Date.now() - savingSince));
+     clearTimeout(savedTimer);
+     savedTimer = setTimeout(() => { if (!savesInFlight) paintSaveStatus(true); }, wait);
    });
   return p;
 }
-window.addEventListener('online',  paintSaveStatus);
-window.addEventListener('offline', paintSaveStatus);
+window.addEventListener('online',  () => paintSaveStatus());
+window.addEventListener('offline', () => paintSaveStatus());
 
 // ── Helpers ───────────────────────────────────────────────
 function genId()   { return Math.random().toString(36).slice(2, 10); }

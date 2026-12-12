@@ -4158,7 +4158,19 @@ body[data-boot="board"] .sk-board { display: flex; }
 [data-theme="dark"] .save-status[data-state="offline"] { color: #FBBF24; }
 [data-theme="dark"] .save-status[data-state="error"]   { color: #F87171; }
 @keyframes save-pulse { 50% { opacity: 0.35; } }
-@media (prefers-reduced-motion: reduce) { .save-status[data-state="saving"] svg { animation: none; } }
+/* "Saved ✓": the status turns green for a moment and the check pops in */
+.save-status.just-saved { color: #15803D; animation: save-fade-back 1.6s ease forwards; }
+[data-theme="dark"] .save-status.just-saved { color: #4ADE80; animation-name: save-fade-back-dark; }
+.save-status.just-saved .save-check { stroke-dasharray: 8; stroke-dashoffset: 8; animation: save-check-draw 0.35s 0.05s ease-out forwards; }
+.save-status.just-saved svg { animation: save-pop 0.4s ease-out; }
+@keyframes save-check-draw { to { stroke-dashoffset: 0; } }
+@keyframes save-pop { 40% { transform: scale(1.25); } }
+@keyframes save-fade-back { 0%, 60% { color: #15803D; } 100% { color: var(--muted); } }
+@keyframes save-fade-back-dark { 0%, 60% { color: #4ADE80; } 100% { color: var(--muted); } }
+@media (prefers-reduced-motion: reduce) {
+  .save-status[data-state="saving"] svg, .save-status.just-saved svg { animation: none; }
+  .save-status.just-saved .save-check { animation: none; stroke-dashoffset: 0; }
+}
 /* Phones: the top bar is tight, so Saved / Saving show as just the cloud
    (screen readers still hear the words). Offline / Not saved keep their words. */
 @media (max-width: 640px) {
