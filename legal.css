@@ -11,7 +11,7 @@
   --bg: #1d1b18; --surface: #272420; --border: #3d3a35;
   --text: #f0ebe2; --muted: #9a948c; --accent: #A78BFA;
   --accent-grad: linear-gradient(135deg, #7C3AED, #9333EA);
-  --logo-tile: #e8ddcb; --logo-edge: #e8ddcb; --logo-shadow: none;
+  --logo-tile: #fffdf9; --logo-edge: #fffdf9; --logo-shadow: none;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {

@@ -49,9 +49,9 @@ a:focus-visible,
 
 /* ── Dark Theme ── */
 [data-theme="dark"] {
-  --logo-tile:         #e8ddcb;
+  --logo-tile:         #fffdf9;   /* the same white tile as light mode (was tan) */
   --logo-ink:          #18140e;
-  --logo-edge:         #e8ddcb;
+  --logo-edge:         #fffdf9;
   --logo-shadow:       none;
   --bg:                #1d1b18;
   --surface:           #272420;
