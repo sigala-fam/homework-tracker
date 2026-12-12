@@ -4141,3 +4141,27 @@ body[data-boot="board"] .sk-board { display: flex; }
 /* The header logo is a button now (goes to My Boards) — keep it looking like a logo */
 .logo-home-btn { background: none; border: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .logo-home-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+
+/* Save status in the top bar: quiet when saved, noticeable when it matters */
+.save-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12.5px; font-weight: 500; color: var(--muted);
+  padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+  transition: color 0.2s, background 0.2s;
+}
+.save-status:empty { display: none; }
+.save-status svg { flex: none; }
+.save-status[data-state="saved"] svg path { fill: currentColor; fill-opacity: 0.12; }
+.save-status[data-state="saving"] svg { animation: save-pulse 1s ease-in-out infinite; }
+.save-status[data-state="offline"] { color: #B45309; background: rgba(245, 158, 11, 0.14); font-weight: 600; }
+.save-status[data-state="error"]   { color: #B91C1C; background: rgba(239, 68, 68, 0.12); font-weight: 600; }
+[data-theme="dark"] .save-status[data-state="offline"] { color: #FBBF24; }
+[data-theme="dark"] .save-status[data-state="error"]   { color: #F87171; }
+@keyframes save-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .save-status[data-state="saving"] svg { animation: none; } }
+/* Phones: the top bar is tight, so Saved / Saving show as just the cloud
+   (screen readers still hear the words). Offline / Not saved keep their words. */
+@media (max-width: 640px) {
+  .save-status[data-state="saved"] .save-status-text,
+  .save-status[data-state="saving"] .save-status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}

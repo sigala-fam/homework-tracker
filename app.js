@@ -130,19 +130,67 @@ function userDocRef()  { return doc(db, 'users', currentUser.uid); }
 function boardDocRef(id) { return doc(db, 'users', currentUser.uid, 'boards', id || currentBoardId); }
 
 // Board-level saves (only when a board is open)
-function saveTasks()    { if (currentUser && currentBoardId) setDoc(boardDocRef(), { tasks },    { merge: true }); }
-function saveSubjects() { if (currentUser && currentBoardId) setDoc(boardDocRef(), { subjects }, { merge: true }); }
-function saveEvents()   { if (currentUser && currentBoardId) setDoc(boardDocRef(), { events },   { merge: true }); }
-function saveColumns()      { if (currentUser && currentBoardId) setDoc(boardDocRef(), { columns },      { merge: true }); }
-function saveStickyNotes()  { if (currentUser && currentBoardId) setDoc(boardDocRef(), { stickyNotes }, { merge: true }); }
-function saveConnections()  { if (currentUser && currentBoardId) setDoc(boardDocRef(), { connections }, { merge: true }); }
+function saveTasks()    { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { tasks },    { merge: true }); }
+function saveSubjects() { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { subjects }, { merge: true }); }
+function saveEvents()   { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { events },   { merge: true }); }
+function saveColumns()      { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { columns },      { merge: true }); }
+function saveStickyNotes()  { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { stickyNotes }, { merge: true }); }
+function saveConnections()  { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { connections }, { merge: true }); }
 
 // User-level saves (always at users/{uid})
-async function saveBoardsMeta() { if (currentUser) await setDoc(userDocRef(), { boardsMeta }, { merge: true }); }
-function saveCanvasTables() { if (currentUser && currentBoardId) setDoc(boardDocRef(), { canvasTables }, { merge: true }); }
-function saveCanvasImages()  { if (currentUser && currentBoardId) setDoc(boardDocRef(), { canvasImages  }, { merge: true }); }
+async function saveBoardsMeta() { if (currentUser) await cloudSave(userDocRef(), { boardsMeta }, { merge: true }); }
+function saveCanvasTables() { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { canvasTables }, { merge: true }); }
+function saveCanvasImages()  { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { canvasImages  }, { merge: true }); }
 function getSettings()  { return JSON.parse(localStorage.getItem('hw-settings') || 'null') || { ...DEFAULT_SETTINGS, dailyHours: { ...DEFAULT_SETTINGS.dailyHours } }; }
-function saveSettings(s){ localStorage.setItem('hw-settings', JSON.stringify(s)); if (currentUser) setDoc(userDocRef(), { settings: s }, { merge: true }); }
+function saveSettings(s){ localStorage.setItem('hw-settings', JSON.stringify(s)); if (currentUser) cloudSave(userDocRef(), { settings: s }, { merge: true }); }
+
+// ── Save status (top bar) ─────────────────────────────────
+/* Every save goes through cloudSave(), which counts how many are still on
+   their way to Firebase. The little status in the top bar shows:
+     Saving…   a save has taken more than a moment (quick ones don't flicker)
+     Saved     everything has reached Firebase
+     Offline   no internet — changes are kept on this device and sent later
+     Not saved Firebase said no (a real error) — hover for details
+   setDoc's promise only finishes once Firebase has the data, which is
+   exactly the "it's really saved" moment we want to show. */
+let savesInFlight = 0;
+let saveFailed    = false;
+let savingTimer   = null;
+let showSaving    = false;   // true once a save has taken longer than a moment
+const CLOUD_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 12.5h7a3 3 0 0 0 .4-5.97A4 4 0 0 0 4.2 6.6 3 3 0 0 0 4.5 12.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+function paintSaveStatus() {
+  const el = document.getElementById('saveStatus');
+  if (!el) return;
+  let state, text;
+  if (!navigator.onLine)      { state = 'offline'; text = 'Offline: will save later'; }
+  else if (saveFailed)        { state = 'error';   text = 'Not saved'; }
+  else if (savesInFlight > 0) { if (!showSaving && el.dataset.state) return;   // quick save: leave it as it was
+                                state = 'saving';  text = 'Saving…'; }
+  else                        { state = 'saved';   text = 'Saved'; }
+  el.dataset.state = state;
+  el.innerHTML = `${CLOUD_SVG}<span class="save-status-text">${text}</span>`;
+  el.title = state === 'error'
+    ? 'TaskNest couldn’t save your last change. Check your internet, then refresh the page.'
+    : state === 'offline' ? 'You’re offline. Your changes are kept on this device and will be saved when the internet comes back.'
+    : state === 'saving' ? 'Saving your changes…' : 'All changes saved';
+}
+function cloudSave(ref, data, opts) {
+  savesInFlight++;
+  clearTimeout(savingTimer);
+  // Only show "Saving…" if it takes a moment, so quick saves don't flicker
+  savingTimer = setTimeout(() => { if (savesInFlight > 0) { showSaving = true; paintSaveStatus(); } }, 400);
+  const p = setDoc(ref, data, opts);
+  p.then(() => { saveFailed = false; })
+   .catch(err => { saveFailed = true; console.error('Save failed:', err); })
+   .finally(() => {
+     savesInFlight = Math.max(0, savesInFlight - 1);
+     if (!savesInFlight) { showSaving = false; clearTimeout(savingTimer); }
+     paintSaveStatus();
+   });
+  return p;
+}
+window.addEventListener('online',  paintSaveStatus);
+window.addEventListener('offline', paintSaveStatus);
 
 // ── Helpers ───────────────────────────────────────────────
 function genId()   { return Math.random().toString(36).slice(2, 10); }
@@ -5498,7 +5546,7 @@ onMidnightChange(() => {
   applyMidnightVisibility();
   applyMidnightRoam();
   if (midnightRestoring || !currentUser) return;   // don't echo the restore straight back
-  setDoc(userDocRef(), { midnight: midnightPrefs() }, { merge: true });
+  cloudSave(userDocRef(), { midnight: midnightPrefs() }, { merge: true });
 });
 function restoreMidnightPrefs(prefs) {
   midnightRestoring = true;
@@ -5850,6 +5898,7 @@ onAuthStateChanged(auth, async user => {
       return;
     }
     startUserSync();                    // board list stays up to date across devices
+    paintSaveStatus();                  // top-bar save status starts at "Saved"
     loginOverlay.classList.add('hidden');
     mainApp.classList.remove('hidden');
     doneBooting();

@@ -25,10 +25,10 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing52" />
+  <link rel="stylesheet" href="style.css?v=landing53" />
   <!-- Paper design (default). Customize → Design → "Classic" switches this
        file off to bring back the original look. -->
-  <link rel="stylesheet" href="paper.css?v=landing52" id="paperCss" />
+  <link rel="stylesheet" href="paper.css?v=landing53" id="paperCss" />
   <script>
     // Pick the design before anything draws, so Classic users never see a
     // flash of Paper.
@@ -296,6 +296,8 @@
     </nav>
 
     <div class="header-right">
+      <!-- Save status: Saving… / Saved / Offline (filled in by paintSaveStatus in app.js) -->
+      <span class="save-status" id="saveStatus" role="status" aria-live="polite"></span>
       <span class="dev-badge hidden" id="devBadge"><span class="tn-icon" data-icon="flask"></span> Dev</span>
 
       <!-- Hidden originals keep existing JS listeners working -->
@@ -1133,9 +1135,9 @@
 
   <!-- ?v= busts stale browser caches on deploy — bump it (here and on the
        midnight.js import inside app.js) whenever the scripts change. -->
-  <script src="icons.js?v=landing52" defer></script>
-  <script src="picker.js?v=landing52" defer></script>
-  <script src="dialogs.js?v=landing52" defer></script>
-  <script type="module" src="app.js?v=landing52"></script>
+  <script src="icons.js?v=landing53" defer></script>
+  <script src="picker.js?v=landing53" defer></script>
+  <script src="dialogs.js?v=landing53" defer></script>
+  <script type="module" src="app.js?v=landing53"></script>
 </body>
 </html>
