@@ -6,7 +6,7 @@ This folder keeps the early looks of TaskNest, so they can always be seen again,
 
 <img src="logo/original-icon.svg" width="96" alt="The original TaskNest icon: a purple-to-pink square with a white check mark"> &nbsp; <img src="logo/original-logo.svg" width="320" alt="The original TaskNest logo: the gradient icon next to the word TaskNest">
 
-The first TaskNest logo was added on **May 27, 2026**. Before that, the app used a 📚 emoji as its logo. It's a rounded square that fades from purple (`#A855F7`) to pink (`#EC4899`), with a white check mark, next to the word **Task**Nest (bold "Task", light "Nest") in a deep purple gradient (`#6D28D9` to `#9333EA`). At first the words had a thin purple line under them in the app's top bar.
+The first TaskNest logo was added on **May 27, 2026**, and was used until **December 12, 2026**, when TaskNest switched to the "paper tile" logo. Before that, the app used a 📚 emoji as its logo. It's a rounded square that fades from purple (`#A855F7`) to pink (`#EC4899`), with a white check mark, next to the word **Task**Nest (bold "Task", light "Nest") in a deep purple gradient (`#6D28D9` to `#9333EA`). At first the words had a thin purple line under them in the app's top bar.
 
 | File | What it is |
 |---|---|

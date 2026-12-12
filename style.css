@@ -26,7 +26,13 @@ a:focus-visible,
   --accent:            #6D28D9;
   --accent-hover:      #5B21B6;
   --accent-grad:       linear-gradient(135deg, #6D28D9, #9333EA);
-  --logo-grad:         linear-gradient(135deg, #A855F7, #EC4899);   /* the logo's check-mark tile (also legal.css + favicon) */
+  /* The TaskNest logo ("paper tile", Dec 12): a cream tile with an ink edge,
+     a hard ink shadow and an ink check, next to ink "TaskNest" words.
+     Also in legal.css and the favicon in every page's <head>. */
+  --logo-tile:         #fffdf9;
+  --logo-ink:          #18140e;
+  --logo-edge:         #18140e;
+  --logo-shadow:       2px 2px 0 #18140e;
   --accent-light:      #F3EEFF;
   --accent-soft:       #F3EEFF;
   --accent-border:     #C4B5FD;
@@ -43,6 +49,10 @@ a:focus-visible,
 
 /* ── Dark Theme ── */
 [data-theme="dark"] {
+  --logo-tile:         #e8ddcb;
+  --logo-ink:          #18140e;
+  --logo-edge:         #e8ddcb;
+  --logo-shadow:       none;
   --bg:                #1d1b18;
   --surface:           #272420;
   --surface-2:         #2f2c28;
@@ -130,22 +140,8 @@ body {
   align-items: baseline;
   line-height: 1;
 }
-.logo-task {
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  background: var(--accent-grad);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-.logo-nest {
-  font-weight: 300;
-  letter-spacing: -0.5px;
-  background: var(--accent-grad);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
+.logo-task { font-weight: 800; letter-spacing: -0.5px; color: var(--text); }
+.logo-nest { font-weight: 300; letter-spacing: -0.5px; color: var(--text); }
 .logo-underline {
   height: 2px;
   background: var(--accent-grad);
@@ -161,13 +157,14 @@ body {
 .login-logo-icon {
   width: 68px;
   height: 68px;
-  background: var(--logo-grad);
+  background: var(--logo-tile);
+  border: 2.5px solid var(--logo-edge);
   border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 12px;
-  box-shadow: 0 6px 24px rgba(168,85,247,0.35);
+  box-shadow: 4px 4px 0 var(--logo-edge);
 }
 
 /* login title wordmark */
@@ -3418,8 +3415,10 @@ body[data-bg="image"] .status-dot { background: rgba(255,255,255,0.30); }
 .landing-bar-icon {
   width: 28px; height: 28px; border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
-  background: var(--logo-grad);
+  background: var(--logo-tile); border: 1.5px solid var(--logo-edge); box-shadow: var(--logo-shadow);
 }
+/* the check mark is drawn white in the HTML; the logo colors it ink */
+.landing-bar-icon svg polyline, .login-logo-icon svg polyline { stroke: var(--logo-ink); }
 .btn-landing-login {
   font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1;
   color: var(--accent); background: var(--surface);
@@ -3490,7 +3489,8 @@ body[data-bg="image"] .status-dot { background: rgba(255,255,255,0.30); }
   border-radius: 18px 18px 0 0;
 }
 .bp-logo { display: flex; align-items: center; gap: 7px; font-family: 'Merriweather', Georgia, serif; font-size: 15px; font-weight: 700; }
-.bp-logo-icon { width: 22px; height: 22px; border-radius: 6px; }
+.bp-logo-icon { width: 22px; height: 22px; border-radius: 6px; border-width: 1.2px; box-shadow: none; }
+[data-theme="dark"] .bp-logo-icon { box-shadow: none; }
 .bp-appbar .bp-tabs { padding: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; }
 .bp-appbar-right { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .bp-appbar-right .bp-saved { margin-left: 0; }

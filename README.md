@@ -35,7 +35,7 @@ A homework and study planner that runs in your web browser. It organizes assignm
 
 ## 🎉 What's New
 
-TaskNest is on **version 2.10**. See the full update history on the [What's New page](https://homework-tracker-ashy.vercel.app/updates.html) (the file is `updates.html`).
+TaskNest is on **version 2.11**. See the full update history on the [What's New page](https://homework-tracker-ashy.vercel.app/updates.html) (the file is `updates.html`).
 
 Version numbers work like this:
 - **Small update** → add .1 (2.3 → 2.4)

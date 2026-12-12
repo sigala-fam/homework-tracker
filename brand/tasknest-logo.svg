@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">
+  <!-- The TaskNest "paper tile" logo (Dec 12, 2026): a cream tile with an ink
+       edge, a hard ink shadow and an ink check mark. The first logo (the
+       purple-to-pink tile) is saved in hall-of-fame/. -->
+  <rect width="100" height="100" fill="#e8ddcb"/>
+  <rect x="21" y="21" width="64" height="64" rx="15" fill="#18140e"/>
+  <rect x="15" y="15" width="64" height="64" rx="15" fill="#fffdf9" stroke="#18140e" stroke-width="4"/>
+  <polyline points="30,48 42,60 64,34" stroke="#18140e" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
