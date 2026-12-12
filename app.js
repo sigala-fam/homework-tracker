@@ -8,7 +8,7 @@ import { getAuth, onAuthStateChanged, signOut, updateProfile,
          sendPasswordResetEmail,
          EmailAuthProvider, reauthenticateWithCredential,
          updatePassword }                                        from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, deleteDoc,
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, getDocFromServer,
          collection, addDoc, serverTimestamp }          from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
 
@@ -1066,6 +1066,7 @@ function renderBoard() {
   renderCanvasTables();
   renderCanvasImages();
   renderConnections();
+  paintSelection();
 }
 
 // ──────────────────────────────────────────────────────────
@@ -1139,6 +1140,9 @@ function renderStickyNotes() {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => saveStickyNotes(), 800);
     });
+    // Leaving the box saves straight away, so live sync can't swap in an
+    // older copy of the note before the delayed save above has gone out.
+    ta.addEventListener('blur', () => { if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; saveStickyNotes(); } });
     ta.addEventListener('mousedown', e => e.stopPropagation());
 
     // ── Color swatches
@@ -1164,12 +1168,7 @@ function renderStickyNotes() {
     // ── Delete
     el.querySelector('.sticky-note-delete').addEventListener('click', e => {
       e.stopPropagation();
-      stickyNotes = stickyNotes.filter(n => n.id !== note.id);
-      connections = connections.filter(c => c.fromId !== note.id && c.toId !== note.id);
-      saveStickyNotes();
-      saveConnections();
-      el.remove();
-      renderConnections();
+      deleteStickyNote(note.id);
     });
 
     // ── Drag: click anywhere on the note except textarea / buttons / swatches
@@ -1249,6 +1248,7 @@ function renderCanvasTables() {
           clearTimeout(inp._saveTimer);
           inp._saveTimer = setTimeout(() => saveCanvasTables(), 600);
         });
+        inp.addEventListener('blur', () => { if (inp._saveTimer) { clearTimeout(inp._saveTimer); inp._saveTimer = null; saveCanvasTables(); } });
         grid.appendChild(inp);
       }
     }
@@ -2481,6 +2481,74 @@ function playDoneAnimation(id) {
     });
   });
 }
+
+function deleteStickyNote(id) {
+  stickyNotes = stickyNotes.filter(n => n.id !== id);
+  connections = connections.filter(c => c.fromId !== id && c.toId !== id);
+  saveStickyNotes();
+  saveConnections();
+  document.querySelector(`.sticky-note[data-note-id="${id}"]`)?.remove();
+  renderConnections();
+}
+
+// ── Click to select, Backspace to delete ──────────────────
+/* Like Milanote: click a column, a pulled-out task or a sticky note and it
+   gets an outline. Press Backspace (or Delete) and TaskNest asks before
+   removing it. A click on empty board space, or Esc, un-selects. Never fires
+   while typing in a box, so Backspace still erases letters as normal. */
+let selectedItem = null;   // { type: 'column' | 'task' | 'note', id }
+
+function selectableFrom(target) {
+  if (target.closest('.floating-task')) return { type: 'task', id: target.closest('.floating-task').dataset.taskId };
+  if (target.closest('.sticky-note'))   return { type: 'note', id: target.closest('.sticky-note').dataset.noteId };
+  const col = target.closest('.board-column');
+  // A task inside a column is its own thing — clicking it shouldn't pick the whole column
+  if (col && !target.closest('.kanban-card, .subtask-panel')) return { type: 'column', id: col.dataset.col };
+  return null;
+}
+function selectedEl(sel) {
+  if (!sel) return null;
+  if (sel.type === 'column') return document.querySelector(`.board-column[data-col="${sel.id}"]`);
+  if (sel.type === 'task')   return document.querySelector(`.floating-task[data-task-id="${sel.id}"]`);
+  if (sel.type === 'note')   return document.querySelector(`.sticky-note[data-note-id="${sel.id}"]`);
+  return null;
+}
+function paintSelection() {
+  document.querySelectorAll('.is-selected').forEach(el => el.classList.remove('is-selected'));
+  const el = selectedEl(selectedItem);
+  if (el) el.classList.add('is-selected');
+  else selectedItem = null;          // it's gone (deleted, or changed on another device)
+}
+function setSelection(sel) { selectedItem = sel; paintSelection(); }
+
+document.addEventListener('pointerdown', e => {
+  if (connectMode || activeView !== 'board') return;
+  const board = document.getElementById('boardView');
+  if (!board || !board.contains(e.target)) return;   // toolbar, menus, pop-ups: leave it alone
+  setSelection(selectableFrom(e.target));
+}, true);
+
+document.addEventListener('keydown', async e => {
+  if (!selectedItem) return;
+  if (e.key === 'Escape') { setSelection(null); return; }
+  if (e.key !== 'Backspace' && e.key !== 'Delete') return;
+  const a = document.activeElement;
+  if (a && a.matches('input, textarea, select, [contenteditable="true"]')) return;   // typing — just erase letters
+  if (activeView !== 'board' || document.querySelector('.modal-overlay:not(.hidden), .tn-pop')) return;
+  e.preventDefault();
+  const sel = selectedItem;
+  if (sel.type === 'column') {
+    await deleteColumn(sel.id);
+  } else if (sel.type === 'task') {
+    const t = tasks.find(x => x.id === sel.id);
+    if (t && await tnConfirm({ title: `Delete "${t.name}"?`, message: 'This task will be removed from your board.', confirmText: 'Delete', danger: true })) deleteTask(t.id);
+  } else if (sel.type === 'note') {
+    const n = stickyNotes.find(x => x.id === sel.id);
+    // An empty note has nothing to lose, so it goes straight away
+    if (n && (!(n.text || '').trim() || await tnConfirm({ title: 'Delete this sticky note?', message: 'Its writing will be removed too.', confirmText: 'Delete', danger: true }))) deleteStickyNote(n.id);
+  }
+  paintSelection();
+});
 
 function deleteTask(id) {
   expandedSubtasks.delete(id);
@@ -4854,7 +4922,169 @@ async function openBoard(boardId) {
   populateColumnDropdowns();
   loadCanvasState();
   renderBoard();
+  startBoardSync(boardId);
 }
+
+// ── Live sync ─────────────────────────────────────────────
+/* TaskNest saves a whole list at a time (all the tasks, all the columns…).
+   Before live sync, each tab read the board ONCE when it opened, so a tab left
+   open for days still had Monday's list — and the next save from it would
+   quietly write Monday's list over everything done since on other devices.
+
+   Now every open tab listens to its board. When another tab or device saves,
+   Firestore pushes the new data here and we redraw. Our own saves come back
+   too; they match what we already have, so nothing changes on screen.
+
+   One rule: never swap data out from under someone mid-action (dragging,
+   typing in a box, a window open). Then the update waits until they're done. */
+const BOARD_FIELDS = ['columns', 'subjects', 'tasks', 'events', 'stickyNotes',
+                      'connections', 'canvasTables', 'canvasImages'];
+let boardUnsub = null;        // stops listening to the open board
+let userUnsub  = null;        // stops listening to the user doc (board list)
+let pendingBoardSnap = null;  // an update that arrived while the person was busy
+let pointerHeld = false;
+window.addEventListener('pointerdown',   () => { pointerHeld = true;  }, true);
+window.addEventListener('pointerup',     () => { pointerHeld = false; setTimeout(flushPendingSync, 150); }, true);
+window.addEventListener('pointercancel', () => { pointerHeld = false; setTimeout(flushPendingSync, 150); }, true);
+document.addEventListener('focusout', () => setTimeout(flushPendingSync, 150));
+
+function userIsBusy() {
+  if (pointerHeld || touchItemDragging) return true;
+  const a = document.activeElement;
+  if (a && (a.matches('input, textarea, select, [contenteditable="true"]'))) return true;
+  if (document.querySelector('.modal-overlay:not(.hidden), .tn-pop, .card-body.is-editing')) return true;
+  return false;
+}
+
+function boardFieldValue(field, d) {
+  return field === 'subjects' ? mergeSubjects(d.subjects) : d[field];
+}
+function currentBoardValue(field) {
+  return { columns, subjects, tasks, events, stickyNotes, connections, canvasTables, canvasImages }[field];
+}
+function setBoardValue(field, v) {
+  switch (field) {
+    case 'columns':      columns      = v; break;
+    case 'subjects':     subjects     = v; break;
+    case 'tasks':        tasks        = v; break;
+    case 'events':       events       = v; break;
+    case 'stickyNotes':  stickyNotes  = v; break;
+    case 'connections':  connections  = v; break;
+    case 'canvasTables': canvasTables = v; break;
+    case 'canvasImages': canvasImages = v; break;
+  }
+}
+
+/* Copies anything that changed into memory and redraws. Returns true if
+   something changed. Fields missing from the saved board are left alone. */
+function applyBoardData(d) {
+  const changed = [];
+  for (const f of BOARD_FIELDS) {
+    if (d[f] === undefined) continue;
+    const incoming = boardFieldValue(f, d);
+    if (JSON.stringify(incoming) !== JSON.stringify(currentBoardValue(f))) {
+      setBoardValue(f, incoming);
+      changed.push(f);
+    }
+  }
+  if (!changed.length) return false;
+  if (changed.includes('subjects')) populateSubjectDropdown();
+  if (changed.includes('columns'))  populateColumnDropdowns();
+  renderBoard();
+  if (activeView === 'calendar') renderCalendar();
+  if (activeView === 'plan')     renderPlan();
+  return true;
+}
+
+function handleBoardSnap(boardId, snap) {
+  if (boardId !== currentBoardId) return;              // left this board already
+  if (!snap.exists()) return;                          // deleted elsewhere — keep what's on screen
+  if (userIsBusy()) { pendingBoardSnap = { boardId, data: snap.data() }; return; }
+  pendingBoardSnap = null;
+  applyBoardData(snap.data());
+}
+
+function flushPendingSync() {
+  if (!pendingBoardSnap || userIsBusy()) return;
+  const { boardId, data } = pendingBoardSnap;
+  pendingBoardSnap = null;
+  if (boardId === currentBoardId) applyBoardData(data);
+}
+setInterval(flushPendingSync, 1500);   // catches the end of anything we can't hear (e.g. a window closing)
+
+function startBoardSync(boardId) {
+  stopBoardSync();
+  boardUnsub = onSnapshot(boardDocRef(boardId),
+    snap => handleBoardSnap(boardId, snap),
+    err  => console.warn('Live sync paused:', err));
+}
+function stopBoardSync() {
+  if (boardUnsub) { boardUnsub(); boardUnsub = null; }
+  pendingBoardSnap = null;
+}
+
+/* The board list (names, new boards, deleted boards) lives on the user doc. */
+function startUserSync() {
+  if (userUnsub) userUnsub();
+  userUnsub = onSnapshot(userDocRef(), snap => {
+    if (!snap.exists()) return;
+    const d = snap.data();
+    if (d.settings && !snap.metadata.hasPendingWrites) localStorage.setItem('hw-settings', JSON.stringify(d.settings));
+    if (Array.isArray(d.boardsMeta) && d.boardsMeta.length &&
+        JSON.stringify(d.boardsMeta) !== JSON.stringify(boardsMeta)) {
+      boardsMeta = d.boardsMeta;
+      if (!currentBoardId) renderHomeScreen();
+      else {
+        const meta = boardsMeta.find(b => b.id === currentBoardId);
+        const nameEl = document.getElementById('currentBoardName');
+        if (nameEl && meta) nameEl.textContent = boardLabel(meta);
+      }
+    }
+  }, err => console.warn('Live sync (board list) paused:', err));
+}
+function stopUserSync() { if (userUnsub) { userUnsub(); userUnsub = null; } }
+
+/* Belt and braces: when a tab that's been in the background comes back, ask
+   the server directly instead of trusting what it had — in case the browser
+   put the tab to sleep and the live connection hasn't caught up yet. */
+let lastServerCheck = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !currentUser || !currentBoardId) return;
+  // At most once every 5 minutes: each check is one Firebase "read", and
+  // flipping between tabs shouldn't use up the free daily allowance.
+  if (Date.now() - lastServerCheck < 5 * 60 * 1000) return;
+  lastServerCheck = Date.now();
+  const id = currentBoardId;
+  try {
+    const snap = await getDocFromServer(boardDocRef(id));
+    handleBoardSnap(id, snap);
+  } catch (_) { /* offline — the live listener will catch up when we're back online */ }
+});
+
+// ── "A new version is ready" note ─────────────────────────
+/* index.html loads app.js?v=landingNN, and we bump that tag on every release.
+   So: fetch a fresh copy of index.html and compare its tag with the one this
+   tab is running. Different → a newer TaskNest is live; offer a refresh.
+   Checked when the tab comes back into view and every 15 minutes. */
+const RUNNING_VERSION = new URL(import.meta.url).searchParams.get('v');
+let updateNoticeSnoozed = false;
+async function checkForNewVersion() {
+  if (!RUNNING_VERSION || updateNoticeSnoozed || document.visibilityState !== 'visible') return;
+  try {
+    const res  = await fetch('/?check=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const live = (await res.text()).match(/app\.js\?v=([\w.-]+)/)?.[1];
+    if (live && live !== RUNNING_VERSION) document.getElementById('updateNotice').classList.remove('hidden');
+  } catch (_) { /* offline — try again later */ }
+}
+document.getElementById('updateNoticeOk').addEventListener('click', () => location.reload());
+document.getElementById('updateNoticeLater').addEventListener('click', () => {
+  document.getElementById('updateNotice').classList.add('hidden');
+  updateNoticeSnoozed = true;                                   // ask again in an hour
+  setTimeout(() => { updateNoticeSnoozed = false; }, 60 * 60 * 1000);
+});
+document.addEventListener('visibilitychange', checkForNewVersion);
+setInterval(checkForNewVersion, 15 * 60 * 1000);
 
 // ── Leave board → go back to home screen ─────────────────
 function leaveBoard() {
@@ -4866,6 +5096,7 @@ function leaveBoard() {
      on a round trip (the background refresh still runs and confirms it). */
   if (currentBoardId) boardStats.set(currentBoardId, statsFromTasks(tasks));
 
+  stopBoardSync();
   currentBoardId = null;
 
   // Reset board-level state
@@ -5108,6 +5339,8 @@ document.getElementById('signOutBtn').addEventListener('click', () => signOut(au
 
 // ── Leave Board button ────────────────────────────────────
 document.getElementById('leaveBoardBtn')?.addEventListener('click', () => leaveBoard());
+// Clicking the TaskNest logo goes back to My Boards (like most sites' logos go "home")
+document.getElementById('logoHomeBtn')?.addEventListener('click', () => { if (currentBoardId) leaveBoard(); });
 
 // ── New Board button (on home screen) ────────────────────
 document.getElementById('btnNewBoard')?.addEventListener('click', () => createNewBoard());
@@ -5616,6 +5849,7 @@ onAuthStateChanged(auth, async user => {
       await signOut(auth);
       return;
     }
+    startUserSync();                    // board list stays up to date across devices
     loginOverlay.classList.add('hidden');
     mainApp.classList.remove('hidden');
     doneBooting();
@@ -5635,6 +5869,8 @@ onAuthStateChanged(auth, async user => {
     midnightRelayout();                 // she can come out now the app is up
     maybeShowLegalNotice();
   } else {
+    stopBoardSync();
+    stopUserSync();
     currentUser = null;
     currentBoardId = null;
     boardsMeta = [];

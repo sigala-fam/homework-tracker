@@ -3752,6 +3752,9 @@ body[data-boot="board"] .sk-board { display: flex; }
   padding: 8px 14px; cursor: pointer;
 }
 .legal-notice-btn:hover { background: var(--accent-hover); }
+.legal-notice-btn.legal-notice-btn-quiet { background: transparent; color: var(--muted); }
+.legal-notice-btn.legal-notice-btn-quiet:hover { background: var(--surface-2); color: var(--text); }
+#updateNotice { z-index: 401; }
 @media (prefers-reduced-motion: reduce) { .legal-notice { animation: none; } }
 
 /* ── Change password panel (Settings → Password) ── */
@@ -4126,3 +4129,15 @@ body[data-boot="board"] .sk-board { display: flex; }
 .settings-actions { align-items: center; }
 .settings-saved { margin-right: auto; font-size: 13px; color: var(--muted); opacity: 0; transition: opacity 0.25s; }
 .settings-saved.show { opacity: 1; }
+
+/* Click-to-select on the board (Backspace deletes the selected item) */
+.board-column.is-selected,
+.floating-task.is-selected,
+.sticky-note.is-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The header logo is a button now (goes to My Boards) — keep it looking like a logo */
+.logo-home-btn { background: none; border: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.logo-home-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
