@@ -25,10 +25,10 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing54" />
+  <link rel="stylesheet" href="style.css?v=landing60" />
   <!-- Paper design (default). Customize → Design → "Classic" switches this
        file off to bring back the original look. -->
-  <link rel="stylesheet" href="paper.css?v=landing54" id="paperCss" />
+  <link rel="stylesheet" href="paper.css?v=landing60" id="paperCss" />
   <script>
     // Pick the design before anything draws, so Classic users never see a
     // flash of Paper.
@@ -87,13 +87,14 @@
         <button class="btn-landing-login" data-open-login="signin">Log in</button>
       </header>
 
-      <!-- 1. Welcome: headline on the left, a little picture of a board on
-           the right. The board is drawn with HTML (made-up homework, never a
-           real account), so it's crisp at any size and follows light/dark. -->
+      <!-- 1. Welcome: the headline in the middle, then a big live demo board
+           with a guided tour (landing-demo.js). The board is drawn with HTML
+           and made-up tasks, never a real account, so it's crisp at any size
+           and follows light/dark. -->
       <section class="landing-hero">
         <div class="landing-hero-text">
-          <h1 class="landing-h1">Homework, <em>sorted.</em></h1>
-          <p class="landing-hero-sub">See everything that's due, know exactly what to do next, and finish on time — all cozy in one little nest.</p>
+          <h1 class="landing-h1">Your homework, notes and plans, together.</h1>
+          <p class="landing-hero-sub">One board for school and everything else.</p>
           <div class="landing-cta-wrap">
             <!-- Midnight perches on the button (app.js fills this in) -->
             <span id="buttonCat" class="button-cat" aria-hidden="true"></span>
@@ -102,88 +103,188 @@
           <button class="btn-text-link landing-hero-login" data-open-login="signin">Already have an account? Log in</button>
         </div>
 
-        <div class="board-preview" aria-label="A preview of a TaskNest board with example homework" role="img">
-          <div class="bp-chrome"><span></span><span></span><span></span><b>My Homework</b></div>
-          <div class="bp-tabs"><span class="on">Board</span><span>Calendar</span><span>Plan</span></div>
-          <div class="bp-cols">
+        <div class="hero-demo-wrap">
+        <section id="heroDemo" class="board-preview hero-demo" aria-label="Live demo: a sample TaskNest board with made-up tasks. Nothing you do here is saved.">
+          <!-- looks like the real TaskNest top bar: logo, tabs, save status -->
+          <div class="bp-appbar">
+            <span class="bp-logo" aria-hidden="true"><span class="landing-bar-icon bp-logo-icon"><svg viewBox="0 0 40 40" fill="none" width="12" height="12"><polyline points="6,22 16,32 34,10" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><span class="logo-task">Task</span><span class="logo-nest">Nest</span></span></span>
+            <div class="bp-tabs" role="tablist" aria-label="Sample board views">
+            <button type="button" role="tab" id="demoTabBoard" aria-controls="demoPanelBoard" aria-selected="true" class="on">Board</button>
+            <button type="button" role="tab" id="demoTabCal" aria-controls="demoPanelCal" aria-selected="false" tabindex="-1">Calendar</button>
+            <button type="button" role="tab" id="demoTabPlan" aria-controls="demoPanelPlan" aria-selected="false" tabindex="-1">Plan</button>
+            </div>
+            <span class="bp-appbar-right">
+              <i class="bp-saved" data-demo="saved" aria-hidden="true">Saved ✓</i>
+              <span class="bp-live"><span class="bp-live-dot" aria-hidden="true"></span>Live demo, try it</span>
+            </span>
+          </div>
+          <p class="bp-boardname" aria-hidden="true">My Board</p>
+          <!-- Calendar and Plan views get filled in by landing-demo.js, copied
+               from the big pictures further down the page -->
+          <div id="demoPanelCal" class="bp-panel bp-panel-cal" role="tabpanel" aria-labelledby="demoTabCal" hidden></div>
+          <div id="demoPanelPlan" class="bp-panel bp-panel-plan" role="tabpanel" aria-labelledby="demoTabPlan" hidden></div>
+          <div id="demoPanelBoard" class="bp-cols bp-panel" role="tabpanel" aria-labelledby="demoTabBoard">
             <div class="bp-col" style="--c:#7C3AED">
-              <p class="bp-head">Math</p>
-              <div class="bp-card"><p>Page 42, problems 1–20</p><span class="bp-due">Tue</span></div>
-              <div class="bp-card"><p>Quiz review</p><span class="bp-due">Thu</span><span class="bp-check">2/4</span></div>
+              <p class="bp-head">Math <small>3 left</small></p>
+              <div class="bp-card"><i class="bp-box"></i><p>Page 42, problems 1–20</p><span class="bp-due">Tue</span></div>
+              <div class="bp-card" data-demo="check"><i class="bp-box"></i><p>Quiz review</p><span class="bp-due">Thu</span></div>
+              <div class="bp-card"><i class="bp-box"></i><p>Graphing worksheet</p><span class="bp-due">Fri</span></div>
             </div>
             <div class="bp-col" style="--c:#0F766E">
-              <p class="bp-head">English</p>
-              <div class="bp-card"><p>Reading log, ch. 5</p><span class="bp-due">Wed</span></div>
-              <div class="bp-card"><p>Essay outline</p><span class="bp-due">Fri</span><span class="bp-part">Part 1 of 2</span></div>
+              <p class="bp-head">English <small>2 left</small></p>
+              <div class="bp-card"><i class="bp-box"></i><p>Reading log, ch. 5</p><span class="bp-due bp-soon">Tomorrow</span></div>
+              <div class="bp-card"><i class="bp-box"></i><p>Essay outline</p><span class="bp-due">Fri</span><span class="bp-part">Part 1 of 2</span></div>
             </div>
             <div class="bp-col" style="--c:#C2410C">
-              <p class="bp-head">Science</p>
-              <div class="bp-card bp-done"><p>Vocab flashcards</p><span class="bp-due">Done</span></div>
-              <div class="bp-card"><p>Lab report</p><span class="bp-due bp-soon">Tomorrow</span></div>
-              <div class="bp-note">Bring goggles!</div>
+              <p class="bp-head">This week</p>
+              <div class="bp-card"><i class="bp-box"></i><p>Return library book</p></div>
+              <div class="bp-card"><i class="bp-box"></i><p>Soccer cleats in the bag</p></div>
+              <div class="bp-card" data-demo="steps"><i class="bp-box"></i><p>Clean my room</p><span class="bp-check" data-demo="stepcount">1/3</span></div>
+            </div>
+            <div class="bp-col bp-col-notes" style="--c:#CA8A04">
+              <p class="bp-head">Notes</p>
+              <div class="bp-note">Science fair idea: plants + music?</div>
+              <div class="bp-note bp-note-blue" data-demo="note">Bring goggles Thursday!</div>
+            </div>
+          </div>
+          <!-- the guided tour bubble (landing-demo.js moves it from step to step) -->
+          <div id="demoTip" class="demo-tip" hidden>
+            <p class="demo-tip-step" id="demoTipStep"></p>
+            <p class="demo-tip-text" id="demoTipText" aria-live="polite"></p>
+            <div class="demo-tip-actions" id="demoTipActions"></div>
+            <button type="button" class="demo-tip-close" id="demoTipClose" aria-label="Close the tour">✕</button>
+          </div>
+          <span id="demoPing" class="demo-ping" aria-hidden="true" hidden></span>
+        </section>
+        </div>
+      </section>
+
+      <!-- 2. The three main parts, each with a big picture (made-up data):
+           Board (words left), Calendar (wide, words on top), Plan (picture left). -->
+      <section class="landing-section landing-showcase">
+        <div class="showcase">
+          <div class="showcase-text">
+            <h2 class="landing-h2">Columns, tasks and sticky notes</h2>
+            <p class="landing-lead">Make a column for each class, a club, a job, or anything else you're keeping track of. Tasks can have steps, notes and pictures, and you can drag them wherever they fit.</p>
+          </div>
+          <div class="showcase-pic sp-board" role="img" aria-label="A task card with a three-step checklist, a sticky note and a picture">
+            <div class="spb-card" aria-hidden="true">
+              <p class="spb-title">Science fair poster</p>
+              <p class="spb-due">Due Mar 12</p>
+              <ul class="spb-steps">
+                <li class="done"><i class="bp-box"></i>Pick a question</li>
+                <li class="done"><i class="bp-box"></i>Run the test 3 times</li>
+                <li><i class="bp-box"></i>Glue the charts on</li>
+              </ul>
+              <p class="spb-notes">Ask Ms. B if we can use the printer.</p>
+            </div>
+            <div class="spb-photo" aria-hidden="true"><span></span></div>
+            <div class="bp-note spb-sticky" aria-hidden="true">Buy poster board</div>
+          </div>
+        </div>
+
+        <div class="showcase showcase-wide">
+          <div class="showcase-text">
+            <h2 class="landing-h2">Tasks and events on one calendar</h2>
+            <p class="landing-lead">Everything on your board with a due date shows up on the calendar by itself. Add practices, clubs and appointments next to it to see what your week looks like.</p>
+          </div>
+          <div class="showcase-pic sp-cal" role="img" aria-label="A month calendar with homework due dates and events on it">
+            <div class="spc-head" aria-hidden="true"><b>March</b></div>
+            <div class="spc-grid" aria-hidden="true">
+              <span class="spc-dow">Sun</span><span class="spc-dow">Mon</span><span class="spc-dow">Tue</span><span class="spc-dow">Wed</span><span class="spc-dow">Thu</span><span class="spc-dow">Fri</span><span class="spc-dow">Sat</span>
+              <div class="spc-day spc-off">28</div>
+              <div class="spc-day">1</div>
+              <div class="spc-day">2<i style="--c:#7C3AED" data-full="Page 42, problems 1–20" data-kind="Math · due">Page 42</i></div>
+              <div class="spc-day">3<i style="--c:#16A34A" data-full="Soccer practice" data-kind="Event · 4:30 PM">Soccer</i></div>
+              <div class="spc-day">4<i style="--c:#7C3AED" data-full="Math quiz" data-kind="Math · due">Math quiz</i></div>
+              <div class="spc-day">5<i style="--c:#0F766E" data-full="Essay outline" data-kind="English · due">Essay outline</i></div>
+              <div class="spc-day">6</div>
+              <div class="spc-day">7</div>
+              <div class="spc-day spc-today">8<i style="--c:#0F766E" data-full="Reading log, ch. 5" data-kind="English · due">Reading log</i></div>
+              <div class="spc-day">9<i style="--c:#DB2777" data-full="Dentist" data-kind="Event · 4:00 PM">Dentist 4:00</i></div>
+              <div class="spc-day">10<i style="--c:#16A34A" data-full="Soccer practice" data-kind="Event · 4:30 PM">Soccer</i></div>
+              <div class="spc-day">11</div>
+              <div class="spc-day">12<i style="--c:#C2410C" data-full="Science fair poster" data-kind="Science · due">Science fair</i></div>
+              <div class="spc-day">13</div>
+              <div class="spc-day">14</div>
+              <div class="spc-day">15</div>
+              <div class="spc-day">16<i style="--c:#7C3AED" data-full="Graphing worksheet" data-kind="Math · due">Worksheet</i></div>
+              <div class="spc-day">17<i style="--c:#16A34A" data-full="Soccer practice" data-kind="Event · 4:30 PM">Soccer</i></div>
+              <div class="spc-day">18</div>
+              <div class="spc-day">19<i style="--c:#0F766E" data-full="Essay" data-kind="English · due">Essay due</i></div>
+              <div class="spc-day">20</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="showcase showcase-flip">
+          <div class="showcase-text">
+            <h2 class="landing-h2">A daily schedule made from your tasks</h2>
+            <p class="landing-lead">TaskNest looks at each task's due date, how long it takes and how hard it is. Big ones get split into pieces across your free days. Weekends and the day before something is due stay free when there's room, and every piece has a short line that says why it's on that day.</p>
+          </div>
+          <div class="showcase-pic sp-plan" role="img" aria-label="A daily schedule: today has part 1 of an essay outline and a reading log, tomorrow has part 2">
+            <div aria-hidden="true">
+              <p class="spp-day">Today <span>1 h 15 min</span></p>
+              <div class="spp-item" style="--c:#0F766E"><i class="bp-box"></i><div><b>Essay outline</b> <span class="bp-part">Part 1 of 2</span><small>Split into 2 pieces with a break day between</small></div><em>45 min</em></div>
+              <div class="spp-item" style="--c:#0F766E"><i class="bp-box"></i><div><b>Reading log, ch. 5</b><small>Due tomorrow</small></div><em>30 min</em></div>
+              <p class="spp-day">Wednesday <span>Break day</span></p>
+              <p class="spp-day">Thursday <span>45 min</span></p>
+              <div class="spp-item" style="--c:#0F766E"><i class="bp-box"></i><div><b>Essay outline</b> <span class="bp-part">Part 2 of 2</span><small>Split into 2 pieces with a break day between</small></div><em>45 min</em></div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. Why TaskNest exists — the maker's own story, in their words -->
+      <!-- 3. Smaller extras (pixel icons drawn in Midnight's style, 16×16) -->
+      <section class="landing-section landing-section-alt">
+        <div class="landing-inner">
+          <h2 class="landing-h2 landing-h2-small">Also in TaskNest</h2>
+          <div class="landing-features">
+            <div class="landing-feature"><span class="landing-feature-icon"><svg class="pixel-icon" viewBox="0 0 16 16" width="40" height="40" aria-hidden="true"><rect x="1" y="1" width="14" height="1" fill="currentColor"/><rect x="1" y="2" width="1" height="1" fill="currentColor"/><rect x="2" y="2" width="12" height="1" fill="#FFFFFF"/><rect x="14" y="2" width="1" height="1" fill="currentColor"/><rect x="1" y="3" width="1" height="1" fill="currentColor"/><rect x="2" y="3" width="10" height="1" fill="#FFFFFF"/><rect x="12" y="3" width="2" height="1" fill="#22C55E"/><rect x="14" y="3" width="1" height="1" fill="currentColor"/><rect x="1" y="4" width="1" height="1" fill="currentColor"/><rect x="2" y="4" width="9" height="1" fill="#FFFFFF"/><rect x="11" y="4" width="3" height="1" fill="#22C55E"/><rect x="14" y="4" width="1" height="1" fill="currentColor"/><rect x="1" y="5" width="1" height="1" fill="currentColor"/><rect x="2" y="5" width="8" height="1" fill="#FFFFFF"/><rect x="10" y="5" width="3" height="1" fill="#22C55E"/><rect x="13" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="14" y="5" width="1" height="1" fill="currentColor"/><rect x="1" y="6" width="1" height="1" fill="currentColor"/><rect x="2" y="6" width="7" height="1" fill="#FFFFFF"/><rect x="9" y="6" width="3" height="1" fill="#22C55E"/><rect x="12" y="6" width="2" height="1" fill="#FFFFFF"/><rect x="14" y="6" width="1" height="1" fill="currentColor"/><rect x="1" y="7" width="1" height="1" fill="currentColor"/><rect x="2" y="7" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="7" width="2" height="1" fill="#22C55E"/><rect x="5" y="7" width="3" height="1" fill="#FFFFFF"/><rect x="8" y="7" width="3" height="1" fill="#22C55E"/><rect x="11" y="7" width="3" height="1" fill="#FFFFFF"/><rect x="14" y="7" width="1" height="1" fill="currentColor"/><rect x="1" y="8" width="1" height="1" fill="currentColor"/><rect x="2" y="8" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="8" width="3" height="1" fill="#22C55E"/><rect x="6" y="8" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="8" width="3" height="1" fill="#22C55E"/><rect x="10" y="8" width="4" height="1" fill="#FFFFFF"/><rect x="14" y="8" width="1" height="1" fill="currentColor"/><rect x="1" y="9" width="1" height="1" fill="currentColor"/><rect x="2" y="9" width="2" height="1" fill="#FFFFFF"/><rect x="4" y="9" width="5" height="1" fill="#22C55E"/><rect x="9" y="9" width="5" height="1" fill="#FFFFFF"/><rect x="14" y="9" width="1" height="1" fill="currentColor"/><rect x="1" y="10" width="1" height="1" fill="currentColor"/><rect x="2" y="10" width="3" height="1" fill="#FFFFFF"/><rect x="5" y="10" width="3" height="1" fill="#22C55E"/><rect x="8" y="10" width="6" height="1" fill="#FFFFFF"/><rect x="14" y="10" width="1" height="1" fill="currentColor"/><rect x="1" y="11" width="1" height="1" fill="currentColor"/><rect x="2" y="11" width="4" height="1" fill="#FFFFFF"/><rect x="6" y="11" width="1" height="1" fill="#22C55E"/><rect x="7" y="11" width="7" height="1" fill="#FFFFFF"/><rect x="14" y="11" width="1" height="1" fill="currentColor"/><rect x="1" y="12" width="1" height="1" fill="currentColor"/><rect x="2" y="12" width="12" height="1" fill="#FFFFFF"/><rect x="14" y="12" width="1" height="1" fill="currentColor"/><rect x="1" y="13" width="14" height="1" fill="currentColor"/></svg></span><h3>Steps and sticky notes</h3><p>Break a big assignment into steps you can check off. Sticky notes hold ideas, lists and reminders that don't need a date.</p></div>
+            <div class="landing-feature"><span class="landing-feature-icon"><svg class="pixel-icon" viewBox="0 0 16 16" width="40" height="40" aria-hidden="true"><rect x="1" y="3" width="10" height="1" fill="currentColor"/><rect x="1" y="4" width="1" height="7" fill="currentColor"/><rect x="10" y="4" width="1" height="3" fill="currentColor"/><rect x="2" y="4" width="8" height="6" fill="#60A5FA"/><rect x="1" y="10" width="7" height="1" fill="currentColor"/><rect x="0" y="12" width="9" height="1" fill="currentColor"/><rect x="9" y="7" width="6" height="1" fill="currentColor"/><rect x="9" y="8" width="1" height="7" fill="currentColor"/><rect x="14" y="8" width="1" height="7" fill="currentColor"/><rect x="10" y="8" width="4" height="5" fill="#8B5CF6"/><rect x="10" y="13" width="4" height="1" fill="#FFFFFF"/><rect x="11" y="13" width="2" height="1" fill="currentColor"/><rect x="9" y="15" width="6" height="1" fill="currentColor"/></svg></span><h3>Every device</h3><p>Use it on a phone, tablet or laptop. When you change something, your other open tabs and devices update by themselves.</p></div>
+            <div class="landing-feature"><span class="landing-feature-icon"><svg class="pixel-icon" viewBox="0 0 16 16" width="40" height="40" aria-hidden="true"><rect x="4" y="2" width="8" height="1" fill="currentColor"/><rect x="2" y="3" width="2" height="1" fill="currentColor"/><rect x="4" y="3" width="8" height="1" fill="#E7C9A0"/><rect x="12" y="3" width="2" height="1" fill="currentColor"/><rect x="1" y="4" width="1" height="1" fill="currentColor"/><rect x="2" y="4" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="4" width="2" height="1" fill="#F43F5E"/><rect x="6" y="4" width="2" height="1" fill="#E7C9A0"/><rect x="8" y="4" width="2" height="1" fill="#FBBF24"/><rect x="10" y="4" width="5" height="1" fill="#E7C9A0"/><rect x="15" y="4" width="1" height="1" fill="currentColor"/><rect x="1" y="5" width="1" height="1" fill="currentColor"/><rect x="2" y="5" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="5" width="2" height="1" fill="#F43F5E"/><rect x="6" y="5" width="2" height="1" fill="#E7C9A0"/><rect x="8" y="5" width="2" height="1" fill="#FBBF24"/><rect x="10" y="5" width="5" height="1" fill="#E7C9A0"/><rect x="15" y="5" width="1" height="1" fill="currentColor"/><rect x="0" y="6" width="1" height="1" fill="currentColor"/><rect x="1" y="6" width="13" height="1" fill="#E7C9A0"/><rect x="14" y="6" width="1" height="1" fill="currentColor"/><rect x="0" y="7" width="1" height="1" fill="currentColor"/><rect x="1" y="7" width="1" height="1" fill="#E7C9A0"/><rect x="2" y="7" width="2" height="1" fill="#60A5FA"/><rect x="4" y="7" width="6" height="1" fill="#E7C9A0"/><rect x="10" y="7" width="4" height="1" fill="currentColor"/><rect x="0" y="8" width="1" height="1" fill="currentColor"/><rect x="1" y="8" width="1" height="1" fill="#E7C9A0"/><rect x="2" y="8" width="2" height="1" fill="#60A5FA"/><rect x="4" y="8" width="5" height="1" fill="#E7C9A0"/><rect x="9" y="8" width="1" height="1" fill="currentColor"/><rect x="0" y="9" width="1" height="1" fill="currentColor"/><rect x="1" y="9" width="3" height="1" fill="#E7C9A0"/><rect x="4" y="9" width="2" height="1" fill="#22C55E"/><rect x="6" y="9" width="4" height="1" fill="#E7C9A0"/><rect x="10" y="9" width="1" height="1" fill="currentColor"/><rect x="1" y="10" width="1" height="1" fill="currentColor"/><rect x="2" y="10" width="3" height="1" fill="#E7C9A0"/><rect x="5" y="10" width="2" height="1" fill="#22C55E"/><rect x="7" y="10" width="4" height="1" fill="#E7C9A0"/><rect x="11" y="10" width="1" height="1" fill="currentColor"/><rect x="1" y="11" width="1" height="1" fill="currentColor"/><rect x="2" y="11" width="9" height="1" fill="#E7C9A0"/><rect x="11" y="11" width="2" height="1" fill="currentColor"/><rect x="2" y="12" width="11" height="1" fill="currentColor"/></svg></span><h3>Make it yours</h3><p>Pick colors, fonts and backgrounds. Light and dark mode are built in.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Why TaskNest exists: the maker's own story, in their words -->
       <section id="landingGoal" class="landing-section">
         <div class="landing-inner">
-          <p class="landing-eyebrow">Why TaskNest exists</p>
           <h2 class="landing-h2">Made by a student, for students.</h2>
           <div class="landing-story">
             <p>I built TaskNest for myself and my friends. There are some great homework trackers out there, but most of them cost money, have limits, or are missing something I needed. So I made one that has everything I wanted, and kept it free.</p>
             <p>The Plan feature is the part I care about most. When you're stuck and can't decide which task to start with, TaskNest shows you what to do first, so getting started is the easy part.</p>
-            <p>My goal is simple: help people get their work done, stay organized, and feel a lot less stressed.</p>
-            <p>And if TaskNest is missing something you need, tell me. Signed-in users can send a feature suggestion right from the app. TaskNest is built to grow with the people who use it.</p>
-            <p class="landing-story-sign">— the student who made TaskNest</p>
-          </div>
-          <div class="landing-goals">
-            <div class="landing-goal"><span class="landing-goal-num">1</span><h3>See it all</h3><p>Every assignment, test and event in one cozy place.</p></div>
-            <div class="landing-goal"><span class="landing-goal-num">2</span><h3>Know what's next</h3><p>TaskNest works out what's most urgent, so you don't have to.</p></div>
-            <div class="landing-goal"><span class="landing-goal-num">3</span><h3>Finish on time</h3><p>A daily plan that splits big jobs into small, doable pieces.</p></div>
+            <p>I want TaskNest to help people get their work done, stay organized, and feel a lot less stressed.</p>
+            <p>And if TaskNest is missing something you need, tell me. Signed-in users can send a feature suggestion right from the app.</p>
+            <p class="landing-story-sign">The student who made TaskNest</p>
           </div>
         </div>
       </section>
 
-      <!-- 3. Features (pixel icons drawn in Midnight's style, 16×16) -->
-      <section class="landing-section landing-section-alt">
-        <div class="landing-inner">
-          <p class="landing-eyebrow">What you can do</p>
-          <h2 class="landing-h2">Everything your homework needs</h2>
-          <div class="landing-features">
-            <div class="landing-feature"><span class="landing-feature-icon"><svg class="pixel-icon" viewBox="0 0 16 16" width="40" height="40" aria-hidden="true"><rect x="6" y="1" width="4" height="1" fill="currentColor"/><rect x="4" y="2" width="2" height="1" fill="currentColor"/><rect x="6" y="2" width="4" height="1" fill="#CBD5E1"/><rect x="10" y="2" width="2" height="1" fill="currentColor"/><rect x="1" y="3" width="1" height="1" fill="currentColor"/><rect x="2" y="3" width="12" height="1" fill="#E7C9A0"/><rect x="14" y="3" width="1" height="1" fill="currentColor"/><rect x="1" y="4" width="1" height="1" fill="currentColor"/><rect x="2" y="4" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="4" width="8" height="1" fill="#FFFFFF"/><rect x="12" y="4" width="2" height="1" fill="#E7C9A0"/><rect x="14" y="4" width="1" height="1" fill="currentColor"/><rect x="1" y="5" width="1" height="1" fill="currentColor"/><rect x="2" y="5" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="5" y="5" width="4" height="1" fill="#8B5CF6"/><rect x="9" y="5" width="3" height="1" fill="#FFFFFF"/><rect x="12" y="5" width="2" height="1" fill="#E7C9A0"/><rect x="14" y="5" width="1" height="1" fill="currentColor"/><rect x="1" y="6" width="1" height="1" fill="currentColor"/><rect x="2" y="6" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="6" width="8" height="1" fill="#FFFFFF"/><rect x="12" y="6" width="2" height="1" fill="#E7C9A0"/><rect x="14" y="6" width="1" height="1" fill="currentColor"/><rect x="1" y="7" width="1" height="1" fill="currentColor"/><rect x="2" y="7" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="7" width="1" height="1" fill="#FFFFFF"/><rect x="5" y="7" width="5" height="1" fill="#F43F5E"/><rect x="10" y="7" width="2" height="1" fill="#FFFFFF"/><rect x="12" y="7" width="2" height="1" fill="#E7C9A0"/><rect x="14" y="7" width="1" height="1" fill="currentColor"/><rect x="1" y="8" width="1" height="1" fill="currentColor"/><rect x="2" y="8" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="8" width="8" height="1" fill="#FFFFFF"/><rect x="12" y="8" width="2" height="1" fill="#E7C9A0"/><rect x="14" y="8" width="1" height="1" fill="currentColor"/><rect x="1" y="9" width="1" height="1" fill="currentColor"/><rect x="2" y="9" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="5" y="9" width="4" height="1" fill="#22C55E"/><rect x="9" y="9" width="3" height="1" fill="#FFFFFF"/><rect x="12" y="9" width="2" height="1" fill="#E7C9A0"/><rect x="14" y="9" width="1" height="1" fill="currentColor"/><rect x="1" y="10" width="1" height="1" fill="currentColor"/><rect x="2" y="10" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="10" width="8" height="1" fill="#FFFFFF"/><rect x="12" y="10" width="2" height="1" fill="#E7C9A0"/><rect x="14" y="10" width="1" height="1" fill="currentColor"/><rect x="1" y="11" width="1" height="1" fill="currentColor"/><rect x="2" y="11" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="5" y="11" width="6" height="1" fill="#60A5FA"/><rect x="11" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="12" y="11" width="2" height="1" fill="#E7C9A0"/><rect x="14" y="11" width="1" height="1" fill="currentColor"/><rect x="1" y="12" width="1" height="1" fill="currentColor"/><rect x="2" y="12" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="12" width="8" height="1" fill="#FFFFFF"/><rect x="12" y="12" width="2" height="1" fill="#E7C9A0"/><rect x="14" y="12" width="1" height="1" fill="currentColor"/><rect x="1" y="13" width="1" height="1" fill="currentColor"/><rect x="2" y="13" width="12" height="1" fill="#E7C9A0"/><rect x="14" y="13" width="1" height="1" fill="currentColor"/><rect x="2" y="14" width="12" height="1" fill="currentColor"/></svg></span><h3>Boards</h3><p>Sort homework into columns by class or day, then drag cards around as things change.</p></div>
-            <div class="landing-feature"><span class="landing-feature-icon"><svg class="pixel-icon" viewBox="0 0 16 16" width="40" height="40" aria-hidden="true"><rect x="4" y="1" width="1" height="1" fill="currentColor"/><rect x="11" y="1" width="1" height="1" fill="currentColor"/><rect x="1" y="2" width="14" height="1" fill="currentColor"/><rect x="1" y="3" width="1" height="1" fill="currentColor"/><rect x="2" y="3" width="12" height="1" fill="#F43F5E"/><rect x="14" y="3" width="1" height="1" fill="currentColor"/><rect x="1" y="4" width="1" height="1" fill="currentColor"/><rect x="2" y="4" width="12" height="1" fill="#F43F5E"/><rect x="14" y="4" width="1" height="1" fill="currentColor"/><rect x="1" y="5" width="14" height="1" fill="currentColor"/><rect x="1" y="6" width="1" height="1" fill="currentColor"/><rect x="2" y="6" width="12" height="1" fill="#FFFFFF"/><rect x="14" y="6" width="1" height="1" fill="currentColor"/><rect x="1" y="7" width="1" height="1" fill="currentColor"/><rect x="2" y="7" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="7" width="2" height="1" fill="#CBD5E1"/><rect x="5" y="7" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="7" width="2" height="1" fill="#CBD5E1"/><rect x="8" y="7" width="1" height="1" fill="#FFFFFF"/><rect x="9" y="7" width="2" height="1" fill="#CBD5E1"/><rect x="11" y="7" width="3" height="1" fill="#FFFFFF"/><rect x="14" y="7" width="1" height="1" fill="currentColor"/><rect x="1" y="8" width="1" height="1" fill="currentColor"/><rect x="2" y="8" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="8" width="2" height="1" fill="#CBD5E1"/><rect x="5" y="8" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="8" width="2" height="1" fill="#CBD5E1"/><rect x="8" y="8" width="1" height="1" fill="#FFFFFF"/><rect x="9" y="8" width="2" height="1" fill="#CBD5E1"/><rect x="11" y="8" width="3" height="1" fill="#FFFFFF"/><rect x="14" y="8" width="1" height="1" fill="currentColor"/><rect x="1" y="9" width="1" height="1" fill="currentColor"/><rect x="2" y="9" width="12" height="1" fill="#FFFFFF"/><rect x="14" y="9" width="1" height="1" fill="currentColor"/><rect x="1" y="10" width="1" height="1" fill="currentColor"/><rect x="2" y="10" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="10" width="2" height="1" fill="#CBD5E1"/><rect x="5" y="10" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="10" width="2" height="1" fill="#8B5CF6"/><rect x="8" y="10" width="1" height="1" fill="#FFFFFF"/><rect x="9" y="10" width="2" height="1" fill="#CBD5E1"/><rect x="11" y="10" width="3" height="1" fill="#FFFFFF"/><rect x="14" y="10" width="1" height="1" fill="currentColor"/><rect x="1" y="11" width="1" height="1" fill="currentColor"/><rect x="2" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="11" width="2" height="1" fill="#CBD5E1"/><rect x="5" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="6" y="11" width="2" height="1" fill="#8B5CF6"/><rect x="8" y="11" width="1" height="1" fill="#FFFFFF"/><rect x="9" y="11" width="2" height="1" fill="#CBD5E1"/><rect x="11" y="11" width="3" height="1" fill="#FFFFFF"/><rect x="14" y="11" width="1" height="1" fill="currentColor"/><rect x="1" y="12" width="1" height="1" fill="currentColor"/><rect x="2" y="12" width="12" height="1" fill="#FFFFFF"/><rect x="14" y="12" width="1" height="1" fill="currentColor"/><rect x="1" y="13" width="14" height="1" fill="currentColor"/></svg></span><h3>Calendar, linked to your board</h3><p>Every task you add to your board shows up on its due date, next to your clubs and events. Plan your week in one place.</p></div>
-            <div class="landing-feature"><span class="landing-feature-icon"><svg class="pixel-icon" viewBox="0 0 16 16" width="40" height="40" aria-hidden="true"><rect x="5" y="1" width="6" height="1" fill="currentColor"/><rect x="3" y="2" width="2" height="1" fill="currentColor"/><rect x="5" y="2" width="6" height="1" fill="#F43F5E"/><rect x="11" y="2" width="2" height="1" fill="currentColor"/><rect x="2" y="3" width="1" height="1" fill="currentColor"/><rect x="3" y="3" width="2" height="1" fill="#F43F5E"/><rect x="5" y="3" width="6" height="1" fill="#FFFFFF"/><rect x="11" y="3" width="2" height="1" fill="#F43F5E"/><rect x="13" y="3" width="1" height="1" fill="currentColor"/><rect x="1" y="4" width="1" height="1" fill="currentColor"/><rect x="2" y="4" width="2" height="1" fill="#F43F5E"/><rect x="4" y="4" width="2" height="1" fill="#FFFFFF"/><rect x="6" y="4" width="4" height="1" fill="#F43F5E"/><rect x="10" y="4" width="2" height="1" fill="#FFFFFF"/><rect x="12" y="4" width="2" height="1" fill="#F43F5E"/><rect x="14" y="4" width="1" height="1" fill="currentColor"/><rect x="1" y="5" width="1" height="1" fill="currentColor"/><rect x="2" y="5" width="1" height="1" fill="#F43F5E"/><rect x="3" y="5" width="2" height="1" fill="#FFFFFF"/><rect x="5" y="5" width="6" height="1" fill="#F43F5E"/><rect x="11" y="5" width="2" height="1" fill="#FFFFFF"/><rect x="13" y="5" width="1" height="1" fill="#F43F5E"/><rect x="14" y="5" width="1" height="1" fill="currentColor"/><rect x="0" y="6" width="1" height="1" fill="currentColor"/><rect x="1" y="6" width="2" height="1" fill="#F43F5E"/><rect x="3" y="6" width="1" height="1" fill="#FFFFFF"/><rect x="4" y="6" width="2" height="1" fill="#F43F5E"/><rect x="6" y="6" width="4" height="1" fill="#FFFFFF"/><rect x="10" y="6" width="2" height="1" fill="#F43F5E"/><rect x="12" y="6" width="1" height="1" fill="#FFFFFF"/><rect x="13" y="6" width="2" height="1" fill="#F43F5E"/><rect x="15" y="6" width="1" height="1" fill="currentColor"/><rect x="0" y="7" width="1" height="1" fill="currentColor"/><rect x="1" y="7" width="2" height="1" fill="#F43F5E"/><rect x="3" y="7" width="1" height="1" fill="#FFFFFF"/><rect x="4" y="7" width="1" height="1" fill="#F43F5E"/><rect x="5" y="7" width="2" height="1" fill="#FFFFFF"/><rect x="7" y="7" width="2" height="1" fill="#8B5CF6"/><rect x="9" y="7" width="2" height="1" fill="#FFFFFF"/><rect x="11" y="7" width="1" height="1" fill="#F43F5E"/><rect x="12" y="7" width="1" height="1" fill="#FFFFFF"/><rect x="13" y="7" width="2" height="1" fill="#F43F5E"/><rect x="15" y="7" width="1" height="1" fill="currentColor"/><rect x="0" y="8" width="1" height="1" fill="currentColor"/><rect x="1" y="8" width="2" height="1" fill="#F43F5E"/><rect x="3" y="8" width="1" height="1" fill="#FFFFFF"/><rect x="4" y="8" width="1" height="1" fill="#F43F5E"/><rect x="5" y="8" width="2" height="1" fill="#FFFFFF"/><rect x="7" y="8" width="2" height="1" fill="#8B5CF6"/><rect x="9" y="8" width="2" height="1" fill="#FFFFFF"/><rect x="11" y="8" width="1" height="1" fill="#F43F5E"/><rect x="12" y="8" width="1" height="1" fill="#FFFFFF"/><rect x="13" y="8" width="2" height="1" fill="#F43F5E"/><rect x="15" y="8" width="1" height="1" fill="currentColor"/><rect x="0" y="9" width="1" height="1" fill="currentColor"/><rect x="1" y="9" width="2" height="1" fill="#F43F5E"/><rect x="3" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="4" y="9" width="2" height="1" fill="#F43F5E"/><rect x="6" y="9" width="4" height="1" fill="#FFFFFF"/><rect x="10" y="9" width="2" height="1" fill="#F43F5E"/><rect x="12" y="9" width="1" height="1" fill="#FFFFFF"/><rect x="13" y="9" width="2" height="1" fill="#F43F5E"/><rect x="15" y="9" width="1" height="1" fill="currentColor"/><rect x="1" y="10" width="1" height="1" fill="currentColor"/><rect x="2" y="10" width="1" height="1" fill="#F43F5E"/><rect x="3" y="10" width="2" height="1" fill="#FFFFFF"/><rect x="5" y="10" width="6" height="1" fill="#F43F5E"/><rect x="11" y="10" width="2" height="1" fill="#FFFFFF"/><rect x="13" y="10" width="1" height="1" fill="#F43F5E"/><rect x="14" y="10" width="1" height="1" fill="currentColor"/><rect x="1" y="11" width="1" height="1" fill="currentColor"/><rect x="2" y="11" width="2" height="1" fill="#F43F5E"/><rect x="4" y="11" width="2" height="1" fill="#FFFFFF"/><rect x="6" y="11" width="4" height="1" fill="#F43F5E"/><rect x="10" y="11" width="2" height="1" fill="#FFFFFF"/><rect x="12" y="11" width="2" height="1" fill="#F43F5E"/><rect x="14" y="11" width="1" height="1" fill="currentColor"/><rect x="2" y="12" width="1" height="1" fill="currentColor"/><rect x="3" y="12" width="2" height="1" fill="#F43F5E"/><rect x="5" y="12" width="6" height="1" fill="#FFFFFF"/><rect x="11" y="12" width="2" height="1" fill="#F43F5E"/><rect x="13" y="12" width="1" height="1" fill="currentColor"/><rect x="3" y="13" width="2" height="1" fill="currentColor"/><rect x="5" y="13" width="6" height="1" fill="#F43F5E"/><rect x="11" y="13" width="2" height="1" fill="currentColor"/><rect x="5" y="14" width="6" height="1" fill="currentColor"/></svg></span><h3>Smart plan</h3><p>A priority list and daily schedule that tell you exactly what to work on first.</p></div>
-            <div class="landing-feature"><span class="landing-feature-icon"><svg class="pixel-icon" viewBox="0 0 16 16" width="40" height="40" aria-hidden="true"><rect x="0" y="2" width="6" height="1" fill="currentColor"/><rect x="0" y="3" width="1" height="1" fill="currentColor"/><rect x="1" y="3" width="4" height="1" fill="#8B5CF6"/><rect x="5" y="3" width="1" height="1" fill="currentColor"/><rect x="0" y="4" width="1" height="1" fill="currentColor"/><rect x="1" y="4" width="4" height="1" fill="#8B5CF6"/><rect x="5" y="4" width="1" height="1" fill="currentColor"/><rect x="0" y="5" width="6" height="1" fill="currentColor"/><rect x="5" y="6" width="6" height="1" fill="currentColor"/><rect x="5" y="7" width="1" height="1" fill="currentColor"/><rect x="6" y="7" width="4" height="1" fill="#F43F5E"/><rect x="10" y="7" width="1" height="1" fill="currentColor"/><rect x="5" y="8" width="1" height="1" fill="currentColor"/><rect x="6" y="8" width="4" height="1" fill="#F43F5E"/><rect x="10" y="8" width="1" height="1" fill="currentColor"/><rect x="5" y="9" width="6" height="1" fill="currentColor"/><rect x="10" y="10" width="6" height="1" fill="currentColor"/><rect x="10" y="11" width="1" height="1" fill="currentColor"/><rect x="11" y="11" width="4" height="1" fill="#22C55E"/><rect x="15" y="11" width="1" height="1" fill="currentColor"/><rect x="10" y="12" width="1" height="1" fill="currentColor"/><rect x="11" y="12" width="4" height="1" fill="#22C55E"/><rect x="15" y="12" width="1" height="1" fill="currentColor"/><rect x="10" y="13" width="6" height="1" fill="currentColor"/></svg></span><h3>Big tasks, split up</h3><p>Too much for one day? TaskNest spreads it across several days as "Part 1 of 3", and so on.</p></div>
-            <div class="landing-feature"><span class="landing-feature-icon"><svg class="pixel-icon" viewBox="0 0 16 16" width="40" height="40" aria-hidden="true"><rect x="1" y="1" width="14" height="1" fill="currentColor"/><rect x="1" y="2" width="1" height="1" fill="currentColor"/><rect x="2" y="2" width="12" height="1" fill="#FFFFFF"/><rect x="14" y="2" width="1" height="1" fill="currentColor"/><rect x="1" y="3" width="1" height="1" fill="currentColor"/><rect x="2" y="3" width="10" height="1" fill="#FFFFFF"/><rect x="12" y="3" width="2" height="1" fill="#22C55E"/><rect x="14" y="3" width="1" height="1" fill="currentColor"/><rect x="1" y="4" width="1" height="1" fill="currentColor"/><rect x="2" y="4" width="9" height="1" fill="#FFFFFF"/><rect x="11" y="4" width="3" height="1" fill="#22C55E"/><rect x="14" y="4" width="1" height="1" fill="currentColor"/><rect x="1" y="5" width="1" height="1" fill="currentColor"/><rect x="2" y="5" width="8" height="1" fill="#FFFFFF"/><rect x="10" y="5" width="3" height="1" fill="#22C55E"/><rect x="13" y="5" width="1" height="1" fill="#FFFFFF"/><rect x="14" y="5" width="1" height="1" fill="currentColor"/><rect x="1" y="6" width="1" height="1" fill="currentColor"/><rect x="2" y="6" width="7" height="1" fill="#FFFFFF"/><rect x="9" y="6" width="3" height="1" fill="#22C55E"/><rect x="12" y="6" width="2" height="1" fill="#FFFFFF"/><rect x="14" y="6" width="1" height="1" fill="currentColor"/><rect x="1" y="7" width="1" height="1" fill="currentColor"/><rect x="2" y="7" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="7" width="2" height="1" fill="#22C55E"/><rect x="5" y="7" width="3" height="1" fill="#FFFFFF"/><rect x="8" y="7" width="3" height="1" fill="#22C55E"/><rect x="11" y="7" width="3" height="1" fill="#FFFFFF"/><rect x="14" y="7" width="1" height="1" fill="currentColor"/><rect x="1" y="8" width="1" height="1" fill="currentColor"/><rect x="2" y="8" width="1" height="1" fill="#FFFFFF"/><rect x="3" y="8" width="3" height="1" fill="#22C55E"/><rect x="6" y="8" width="1" height="1" fill="#FFFFFF"/><rect x="7" y="8" width="3" height="1" fill="#22C55E"/><rect x="10" y="8" width="4" height="1" fill="#FFFFFF"/><rect x="14" y="8" width="1" height="1" fill="currentColor"/><rect x="1" y="9" width="1" height="1" fill="currentColor"/><rect x="2" y="9" width="2" height="1" fill="#FFFFFF"/><rect x="4" y="9" width="5" height="1" fill="#22C55E"/><rect x="9" y="9" width="5" height="1" fill="#FFFFFF"/><rect x="14" y="9" width="1" height="1" fill="currentColor"/><rect x="1" y="10" width="1" height="1" fill="currentColor"/><rect x="2" y="10" width="3" height="1" fill="#FFFFFF"/><rect x="5" y="10" width="3" height="1" fill="#22C55E"/><rect x="8" y="10" width="6" height="1" fill="#FFFFFF"/><rect x="14" y="10" width="1" height="1" fill="currentColor"/><rect x="1" y="11" width="1" height="1" fill="currentColor"/><rect x="2" y="11" width="4" height="1" fill="#FFFFFF"/><rect x="6" y="11" width="1" height="1" fill="#22C55E"/><rect x="7" y="11" width="7" height="1" fill="#FFFFFF"/><rect x="14" y="11" width="1" height="1" fill="currentColor"/><rect x="1" y="12" width="1" height="1" fill="currentColor"/><rect x="2" y="12" width="12" height="1" fill="#FFFFFF"/><rect x="14" y="12" width="1" height="1" fill="currentColor"/><rect x="1" y="13" width="14" height="1" fill="currentColor"/></svg></span><h3>Checklists &amp; notes</h3><p>Break assignments into steps, add sticky notes and pictures right on your board.</p></div>
-            <div class="landing-feature"><span class="landing-feature-icon"><svg class="pixel-icon" viewBox="0 0 16 16" width="40" height="40" aria-hidden="true"><rect x="4" y="2" width="8" height="1" fill="currentColor"/><rect x="2" y="3" width="2" height="1" fill="currentColor"/><rect x="4" y="3" width="8" height="1" fill="#E7C9A0"/><rect x="12" y="3" width="2" height="1" fill="currentColor"/><rect x="1" y="4" width="1" height="1" fill="currentColor"/><rect x="2" y="4" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="4" width="2" height="1" fill="#F43F5E"/><rect x="6" y="4" width="2" height="1" fill="#E7C9A0"/><rect x="8" y="4" width="2" height="1" fill="#FBBF24"/><rect x="10" y="4" width="5" height="1" fill="#E7C9A0"/><rect x="15" y="4" width="1" height="1" fill="currentColor"/><rect x="1" y="5" width="1" height="1" fill="currentColor"/><rect x="2" y="5" width="2" height="1" fill="#E7C9A0"/><rect x="4" y="5" width="2" height="1" fill="#F43F5E"/><rect x="6" y="5" width="2" height="1" fill="#E7C9A0"/><rect x="8" y="5" width="2" height="1" fill="#FBBF24"/><rect x="10" y="5" width="5" height="1" fill="#E7C9A0"/><rect x="15" y="5" width="1" height="1" fill="currentColor"/><rect x="0" y="6" width="1" height="1" fill="currentColor"/><rect x="1" y="6" width="13" height="1" fill="#E7C9A0"/><rect x="14" y="6" width="1" height="1" fill="currentColor"/><rect x="0" y="7" width="1" height="1" fill="currentColor"/><rect x="1" y="7" width="1" height="1" fill="#E7C9A0"/><rect x="2" y="7" width="2" height="1" fill="#60A5FA"/><rect x="4" y="7" width="6" height="1" fill="#E7C9A0"/><rect x="10" y="7" width="4" height="1" fill="currentColor"/><rect x="0" y="8" width="1" height="1" fill="currentColor"/><rect x="1" y="8" width="1" height="1" fill="#E7C9A0"/><rect x="2" y="8" width="2" height="1" fill="#60A5FA"/><rect x="4" y="8" width="5" height="1" fill="#E7C9A0"/><rect x="9" y="8" width="1" height="1" fill="currentColor"/><rect x="0" y="9" width="1" height="1" fill="currentColor"/><rect x="1" y="9" width="3" height="1" fill="#E7C9A0"/><rect x="4" y="9" width="2" height="1" fill="#22C55E"/><rect x="6" y="9" width="4" height="1" fill="#E7C9A0"/><rect x="10" y="9" width="1" height="1" fill="currentColor"/><rect x="1" y="10" width="1" height="1" fill="currentColor"/><rect x="2" y="10" width="3" height="1" fill="#E7C9A0"/><rect x="5" y="10" width="2" height="1" fill="#22C55E"/><rect x="7" y="10" width="4" height="1" fill="#E7C9A0"/><rect x="11" y="10" width="1" height="1" fill="currentColor"/><rect x="1" y="11" width="1" height="1" fill="currentColor"/><rect x="2" y="11" width="9" height="1" fill="#E7C9A0"/><rect x="11" y="11" width="2" height="1" fill="currentColor"/><rect x="2" y="12" width="11" height="1" fill="currentColor"/></svg></span><h3>Make it yours</h3><p>Pick colors, fonts and backgrounds — with light and dark mode built in.</p></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. Meet Midnight -->
+      <!-- 5. Meet Midnight -->
       <section class="landing-section landing-midnight">
         <div class="landing-inner landing-midnight-inner">
           <div id="landingMidnightScene" class="landing-midnight-scene"></div>
           <div>
-            <p class="landing-eyebrow">Meet Midnight</p>
-            <h2 class="landing-h2">Your little study buddy</h2>
+            <h2 class="landing-h2">Meet Midnight</h2>
             <p class="landing-lead">Midnight is TaskNest's pixel black cat. She lives on a shelf by her window on the sign-in screen, where she walks around, grooms her paws, lounges, and curls up for a nap. Her window even shows sunny, rainy, evening or night skies. Don't want a cat on your homework? You can switch her off in Settings.</p>
           </div>
         </div>
       </section>
 
-      <!-- 5. Ready? -->
+      <!-- 6. Sign up -->
       <section class="landing-section landing-cta">
         <div class="landing-inner">
-          <h2 class="landing-h2">Ready to get organized?</h2>
+          <h2 class="landing-h2">Make your first board</h2>
           <p class="landing-lead">It's free. Sign up with Google or your email and your tasks are saved to your account on every device.</p>
-          <button class="btn-get-started landing-cta-btn" data-open-login="signup">Create your free account</button>
+          <div class="landing-cta-wrap landing-cta-btn-wrap">
+            <span id="ctaCat" class="button-cat" aria-hidden="true"></span>
+            <button class="btn-get-started landing-cta-btn" data-open-login="signup">Create your free account</button>
+          </div>
         </div>
       </section>
 
-      <!-- 6. Footer: the legal pages live here -->
+      <!-- 7. Footer: the legal pages live here -->
       <footer class="site-footer">
         <div class="site-footer-logo"><span class="logo-task">Task</span><span class="logo-nest">Nest</span></div>
         <nav class="site-footer-links" aria-label="Legal and contact">
@@ -1135,9 +1236,10 @@
 
   <!-- ?v= busts stale browser caches on deploy — bump it (here and on the
        midnight.js import inside app.js) whenever the scripts change. -->
-  <script src="icons.js?v=landing54" defer></script>
-  <script src="picker.js?v=landing54" defer></script>
-  <script src="dialogs.js?v=landing54" defer></script>
-  <script type="module" src="app.js?v=landing54"></script>
+  <script src="landing-demo.js?v=landing60" defer></script>
+  <script src="icons.js?v=landing60" defer></script>
+  <script src="picker.js?v=landing60" defer></script>
+  <script src="dialogs.js?v=landing60" defer></script>
+  <script type="module" src="app.js?v=landing60"></script>
 </body>
 </html>

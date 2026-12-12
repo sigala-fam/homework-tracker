@@ -22,7 +22,7 @@ A homework and study planner that runs in your web browser. It organizes assignm
 - **Settings save by themselves** — change something and it's saved right away
 - **Works on phones and tablets** — the layout rearranges to fit any screen, and the board works with touch (drag, pinch to zoom)
 - **Developer Mode** — log how long tasks actually took and see accuracy stats per group
-- **Entry page** — a friendly scrolling page that explains TaskNest before you sign in, with Midnight the pixel cat at the top
+- **Front page with a live demo** — before signing up, people can try a sample board right on the page: check tasks off, click a calendar day for its pop-up, and cross off Plan pieces, with a short guided tour. Big Board, Calendar and Plan sections fade in as you scroll, and Midnight the pixel cat lies on the sign-up buttons
 - **Loading skeleton** — soft gray placeholder shapes while TaskNest checks if you're signed in, so the screen never flashes the wrong page
 - **Privacy Policy, Terms of Use, Cookies & Contact pages** — written in plain, friendly language, each with a "quick version" at the top
 - **Safer sign-up** — 8+ character passwords with a weak / okay / strong meter, plus age and Terms checkboxes
@@ -35,7 +35,7 @@ A homework and study planner that runs in your web browser. It organizes assignm
 
 ## 🎉 What's New
 
-TaskNest is on **version 2.8**. See the full update history on the [What's New page](https://homework-tracker-ashy.vercel.app/updates.html) (the file is `updates.html`).
+TaskNest is on **version 2.10**. See the full update history on the [What's New page](https://homework-tracker-ashy.vercel.app/updates.html) (the file is `updates.html`).
 
 Version numbers work like this:
 - **Small update** → add .1 (2.3 → 2.4)

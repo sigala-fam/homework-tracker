@@ -5758,13 +5758,15 @@ document.querySelector('.landing-bar-logo').addEventListener('click', e => {
   loginOverlay.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
-// Midnight lying along the top of the "Create your free account" button. She
-// lounges, and every so often curls up for a nap. Only if she's switched on; with
+// Midnight lying along the top of the "Create your free account" buttons (the
+// one at the top of the front page and the one at the bottom). She lounges,
+// and every so often curls up for a nap. Only if she's switched on; with
 // reduced motion she just sits.
-let buttonCatTimer = null;
-function applyButtonCat() {
-  const spot = document.getElementById('buttonCat');
-  clearTimeout(buttonCatTimer);
+const buttonCatTimers = {};
+function perchButtonCat(spotId) {
+  const spot = document.getElementById(spotId);
+  if (!spot) return;
+  clearTimeout(buttonCatTimers[spotId]);
   spot.replaceChildren();
   if (!midnightOn()) return;
   const poses = [poseLounge, poseSleep].map(fn => {
@@ -5780,9 +5782,13 @@ function applyButtonCat() {
   const next = () => {
     const i = Math.random() < 0.7 ? 0 : 1;
     show(i);
-    buttonCatTimer = setTimeout(next, i === 1 ? 9000 : 5000 + Math.random() * 4000);
+    buttonCatTimers[spotId] = setTimeout(next, i === 1 ? 9000 : 5000 + Math.random() * 4000);
   };
-  buttonCatTimer = setTimeout(next, 5000);
+  buttonCatTimers[spotId] = setTimeout(next, 5000 + Math.random() * 3000);
+}
+function applyButtonCat() {
+  perchButtonCat('buttonCat');
+  perchButtonCat('ctaCat');
 }
 applyButtonCat();
 onMidnightChange(applyButtonCat);
