@@ -42,6 +42,7 @@ const DEFAULT_SETTINGS = {
   dailyHours: { mon: 2, tue: 2, wed: 2, thu: 2, fri: 2, sat: 3, sun: 3 },
   workHours:  { mon: null, tue: null, wed: null, thu: null, fri: null, sat: null, sun: null },
   devMode: false,
+  lockColumns: false,
 };
 
 /* Colours a board card can be tinted with (set via the ✏️ button).
@@ -1074,6 +1075,7 @@ function renderBoard() {
       if (connectMode) return;
       if (e.button && e.button !== 0) return;   // ignore right/middle mouse buttons
       if (e.target.closest('.column-header-actions, button, input')) return;
+      if (getSettings().lockColumns) return;     // "Lock columns in place" is on in Settings
 
       const col = columns.find(c => c.id === colId);
       if (!col) return;
@@ -1120,6 +1122,7 @@ function renderBoard() {
     });
   });
 
+  container.classList.toggle('cols-locked', !!getSettings().lockColumns);
   applyCanvasTransform();
   renderStatusLine();
   // Render canvas annotations — always after innerHTML is set above
@@ -4084,6 +4087,13 @@ function openSettings() {
   });
 
   document.getElementById('devModeToggle').checked = s.devMode;
+  document.getElementById('lockColumnsToggle').checked = !!s.lockColumns;
+  // "Line up my columns" only makes sense with a board open
+  const onBoard = !!currentBoardId && !document.getElementById('boardView')?.classList.contains('hidden');
+  document.getElementById('lineUpColumnsBtn').disabled = !onBoard || columns.length < 2;
+  document.getElementById('lineUpHint').textContent = onBoard
+    ? 'Put the columns on this board in one neat row, left to right.'
+    : 'Open a board first, then come back here to put its columns in one neat row.';
   document.getElementById('settingsOverlay').classList.remove('hidden');
 }
 function closeSettings() {
@@ -4115,14 +4125,16 @@ function saveSettingsFromForm() {
   });
 
   s.devMode = document.getElementById('devModeToggle').checked;
+  s.lockColumns = document.getElementById('lockColumnsToggle').checked;
   saveSettings(s);
+  document.getElementById('boardColumns')?.classList.toggle('cols-locked', s.lockColumns);
   document.getElementById('devBadge').classList.toggle('hidden', !s.devMode);
   document.getElementById('btnStats').classList.toggle('hidden', !s.devMode);
   if (activeView==='plan') renderPlan();
 }
 let settingsSavedTimer;
 document.getElementById('settingsOverlay').addEventListener('change', e => {
-  if (!e.target.closest('.hours-grid, .work-hours-grid, #devModeToggle')) return;
+  if (!e.target.closest('.hours-grid, .work-hours-grid, #devModeToggle, #lockColumnsToggle')) return;
   saveSettingsFromForm();
   const note = document.getElementById('settingsSaved');
   note.textContent = 'Saved ✓';
@@ -4131,6 +4143,27 @@ document.getElementById('settingsOverlay').addEventListener('change', e => {
   settingsSavedTimer = setTimeout(() => note.classList.remove('show'), 1600);
 });
 document.getElementById('saveSettingsBtn').addEventListener('click', closeSettings);
+
+// "Line up my columns": keeps their left-to-right order, starts where the
+// leftmost one is now, and puts them side by side along the highest top edge.
+// Works even when columns are locked (you asked for it on purpose).
+document.getElementById('lineUpColumnsBtn').addEventListener('click', () => {
+  if (!currentBoardId || columns.length < 2) return;
+  initColumnPositions();
+  const startX = Math.min(...columns.map(c => c.x));
+  const startY = Math.min(...columns.map(c => c.y));
+  [...columns].sort((a, b) => a.x - b.x || a.y - b.y).forEach((col, i) => {
+    col.x = startX + i * 330;               // 310px column + 20px gap, same as a new board
+    col.y = startY;
+  });
+  saveColumns();
+  renderBoard();
+  const note = document.getElementById('settingsSaved');
+  note.textContent = 'Lined up ✓';
+  note.classList.add('show');
+  clearTimeout(settingsSavedTimer);
+  settingsSavedTimer = setTimeout(() => note.classList.remove('show'), 1600);
+});
 
 // ── Reflection Popup ──────────────────────────────────────
 function openReflection(task) {

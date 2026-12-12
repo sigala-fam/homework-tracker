@@ -25,7 +25,7 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing66" />
+  <link rel="stylesheet" href="style.css?v=landing67" />
   <!-- Paper design (default). Customize → Design → "Classic" switches this
        file off to bring back the original look. -->
   <link rel="stylesheet" href="paper.css?v=landing66" id="paperCss" />
@@ -1018,6 +1018,18 @@
       </div>
 
       <div class="settings-section">
+        <h4 class="settings-heading">Columns</h4>
+        <p class="modal-hint">Lock your columns so they don't move when you drag them by accident. Sticky notes, pictures and tasks can still move.</p>
+        <label class="toggle-switch">
+          <input type="checkbox" id="lockColumnsToggle" />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span>Lock columns in place</span>
+        </label>
+        <p class="modal-hint settings-subhint" id="lineUpHint">Put the columns on this board in one neat row, left to right.</p>
+        <button type="button" class="btn-cancel" id="lineUpColumnsBtn">Line up my columns</button>
+      </div>
+
+      <div class="settings-section">
         <h4 class="settings-heading">Midnight</h4>
         <p class="modal-hint">Your pixel cat on the sign-in screen. Pick the weather outside her window.</p>
         <button type="button" class="btn-cancel" id="openMidnightSettings">Choose her window…</button>
@@ -1242,6 +1254,6 @@
   <script src="icons.js?v=landing62" defer></script>
   <script src="picker.js?v=landing62" defer></script>
   <script src="dialogs.js?v=landing62" defer></script>
-  <script type="module" src="app.js?v=landing66"></script>
+  <script type="module" src="app.js?v=landing67"></script>
 </body>
 </html>
