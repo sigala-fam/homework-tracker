@@ -2509,6 +2509,7 @@ function addTask(name, subject, due, notes, estimatedMins, difficulty) {
 function handleCheck(id) {
   const t = tasks.find(t => t.id === id);
   if (!t) return;
+  markCheckAnimation();
   t.done = !t.done;
   if (t.done) {
     t.completedAt = new Date().toISOString();
@@ -2891,18 +2892,7 @@ function renderRankedList() {
     .map(t => ({ ...t, score: priorityScore(t, sMap[t.subject]) }))
     .sort((a, b) => b.score - a.score);
 
-  // #7: a small fold-out that explains the rank and the score. The score
-  // number only shows in the Classic design, so that line only shows there.
-  const helpHtml = `
-    <details class="plan-help">
-      <summary>What do the numbers mean?</summary>
-      <p><strong>#1, #2, #3…</strong> is the order to do things in. #1 is the task to start first.</p>
-      ${isClassic() ? `<p><strong>The number on the right</strong> is a score from 0 to 100. Higher means do it sooner. Most of it (60%) is about time: how close the due date is compared to the free time you have before then. Overdue tasks get full points here. The rest (40%) is how hard the task is and how important its subject is.</p>` : ''}
-      <p><strong>Do First</strong> is a score of 80 or more, <strong>Do Next</strong> is 60 to 79, <strong>Plan For</strong> is 40 to 59, and <strong>Later</strong> is under 40.</p>
-      <p>Tasks without a due date aren’t in the Plan. They stay on your board.</p>
-    </details>`;
-
-  content.innerHTML = helpHtml + scored.map((t, i) => {
+  content.innerHTML = scored.map((t, i) => {
     const subj  = sMap[t.subject] || { label: t.subject, color: '#aaa' };
     const lbl   = priorityLabel(t.score);
     const due   = dueLabel(t.due);
@@ -2953,6 +2943,7 @@ function renderRankedList() {
 function togglePlanPiece(cb) {
   const t = tasks.find(x => String(x.id) === cb.dataset.taskId);
   if (!t) return;
+  markCheckAnimation();
   const pieces = [...(t.piecesDone || [])];
   if (cb.checked) {
     pieces.push({ day: cb.dataset.day, mins: parseInt(cb.dataset.mins) || 0 });
@@ -3214,13 +3205,14 @@ function buildDailySchedule() {
     list.forEach((e, i) => { e.partIndex = pastDone + i + 1; e.partCount = pastDone + list.length; });
   });
 
-  // Build final schedule in date order; skip days with nothing on them
+  // Build final schedule in date order. Free days stay in too (shown as a
+  // slim "Free day" row), so a piece can be dragged onto them.
   const schedule = [];
   for (const ds of Object.keys(dayInfo).sort()) {
     const info      = dayInfo[ds];
     const dayTasks  = (taskDayMap[ds] || []).sort((a, b) => b.score - a.score);
     const totalMins = dayTasks.reduce((s, t) => s + t.minsNeeded, 0);
-    if (dayTasks.length > 0 || info.events.length > 0) {
+    {
       schedule.push({
         date: ds,
         tasks: dayTasks,
@@ -3310,7 +3302,7 @@ function renderDailySchedule() {
       // (or Enter/Space) opens "Plan this task".
       return `
         <div class="schedule-task schedule-task-plannable ${isPart ? 'is-multiday' : ''} ${t.pieceDone ? 'is-piece-done' : ''}" style="--subject-color:${subj.color}"
-             data-task-id="${escHtml(String(t.id))}" role="button" tabindex="0"
+             data-task-id="${escHtml(String(t.id))}" data-day="${date}" role="button" tabindex="0"
              aria-label="Plan ${escHtml(t.name)}: change which days it's on">
           <input type="checkbox" class="schedule-check card-checkbox" style="--subject-color:${subj.color}"
                  ${t.pieceDone ? 'checked' : ''} aria-label="${escHtml(what)} done"
@@ -3337,8 +3329,9 @@ function renderDailySchedule() {
 
     const allHtml = evHtml + studyDivider + taskHtml || `<p class="schedule-free">Free day — nothing scheduled</p>`;
 
+    const isFree = !dayTasks.length && !dayEvs.length;
     return `
-      <div class="schedule-day">
+      <div class="schedule-day${isFree ? ' is-free' : ''}" data-date="${date}">
         <div class="schedule-day-header ${isToday?'is-today':''}">
           <div>
             <div class="schedule-day-name">${isToday ? 'Today — ' : ''}${dayName}</div>
@@ -3355,7 +3348,7 @@ function renderDailySchedule() {
 
   content.innerHTML = `
     <div class="schedule-header-row">
-      <span style="font-size:12px;color:var(--muted)">Based on your available hours per day.</span>
+      <span style="font-size:12px;color:var(--muted)">Based on your available hours per day. Drag a task to another day to move it.</span>
       <button class="schedule-settings-btn" id="scheduleSettingsBtn">${tnIcon('gear')} Edit Hours</button>
     </div>
     ${rows}`;
@@ -3368,10 +3361,143 @@ function renderDailySchedule() {
     cb.addEventListener('change', () => togglePlanPiece(cb));
   });
 
+  enablePieceDrag(content);
+
   content.querySelectorAll('.schedule-task-plannable').forEach(el => {
-    el.addEventListener('click', () => openPlanTask(el.dataset.taskId, el));
+    el.addEventListener('click', () => {
+      if (pieceDragJustEnded) return;            // that was a drag, not a click
+      openPlanTask(el.dataset.taskId, el);
+    });
     el.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPlanTask(el.dataset.taskId, el); }
+    });
+  });
+}
+
+// ── Drag a piece to another day (Daily Schedule) ─────────
+// Grab a task in the Daily Schedule and drop it on another day. Mouse: just
+// drag. Touch: press and hold for a moment, then drag (so scrolling still
+// works). Moving a piece switches the task to "Choose my days" with that day
+// swapped, the same as picking days in "Plan this task" by hand.
+let pieceDragJustEnded = false;
+
+function movePlanPiece(taskId, fromDay, toDay) {
+  const t = tasks.find(x => String(x.id) === taskId);
+  if (!t || fromDay === toDay) return;
+  // the days this task's open pieces are on right now
+  const now = buildDailySchedule()
+    .filter(d => d.tasks.some(e => String(e.id) === taskId && !e.pieceDone))
+    .map(d => d.date);
+  const days = [...new Set(now.map(ds => ds === fromDay ? toDay : ds))].sort();
+  t.planMode = 'custom';
+  t.planDays = days;
+  saveTasks();
+  renderPlan();
+  const status = document.getElementById('planDragStatus');
+  if (status) status.textContent = `Moved ${t.name} to ${prettyDate(toDay)}.`;
+}
+
+function enablePieceDrag(content) {
+  const scroller = content.closest('.plan-view') || document.scrollingElement;
+  const today = todayStr();
+
+  content.querySelectorAll('.schedule-task-plannable:not(.is-piece-done)').forEach(card => {
+    card.addEventListener('pointerdown', down => {
+      if (down.button !== 0 || down.target.closest('input, button')) return;
+      const t = tasks.find(x => String(x.id) === card.dataset.taskId);
+      if (!t || !t.due || t.due < today) return;          // overdue: no days to move to
+      const fromDay = card.dataset.day;
+      const isTouch = down.pointerType !== 'mouse';
+      let dragging = false, ghost = null, target = null, holdTimer = null, scrollTimer = null;
+      let lastX = down.clientX, lastY = down.clientY;
+      const startX = down.clientX, startY = down.clientY;
+
+      const okDay = ds => ds >= today && ds <= t.due && ds !== fromDay;
+
+      function start() {
+        dragging = true;
+        card.setPointerCapture?.(down.pointerId);
+        const r = card.getBoundingClientRect();
+        ghost = card.cloneNode(true);
+        ghost.classList.add('schedule-drag-ghost');
+        ghost.removeAttribute('tabindex');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.style.width = r.width + 'px';
+        ghost.dataset.offX = startX - r.left;
+        ghost.dataset.offY = startY - r.top;
+        document.body.appendChild(ghost);
+        card.classList.add('is-drag-source');
+        document.body.classList.add('plan-dragging');
+        content.querySelectorAll('.schedule-day').forEach(day =>
+          day.classList.add(okDay(day.dataset.date) ? 'drop-ok' : 'drop-no'));
+        moveGhost(lastX, lastY);
+        scrollTimer = setInterval(autoScroll, 30);
+      }
+      function moveGhost(x, y) {
+        ghost.style.left = (x - ghost.dataset.offX) + 'px';
+        ghost.style.top  = (y - ghost.dataset.offY) + 'px';
+        ghost.style.display = 'none';                      // look underneath it
+        const day = document.elementFromPoint(x, y)?.closest('.schedule-day');
+        ghost.style.display = '';
+        if (target && target !== day) target.classList.remove('drop-hover');
+        target = day && content.contains(day) ? day : null;
+        target?.classList.add('drop-hover');
+      }
+      function autoScroll() {                              // near the top/bottom edge → scroll
+        const r = scroller.getBoundingClientRect?.() || { top: 0, bottom: innerHeight };
+        const edge = 60;
+        if (lastY < r.top + edge)         scroller.scrollBy(0, -12);
+        else if (lastY > r.bottom - edge) scroller.scrollBy(0, 12);
+        else return;
+        moveGhost(lastX, lastY);
+      }
+      function onMove(e) {
+        lastX = e.clientX; lastY = e.clientY;
+        if (!dragging) {
+          const far = Math.hypot(lastX - startX, lastY - startY) > 6;
+          if (isTouch) { if (far) cleanup(); return; }     // moved before the hold: it's a scroll
+          if (far) start();
+          return;
+        }
+        e.preventDefault();
+        moveGhost(lastX, lastY);
+      }
+      function onTouchMove(e) { if (dragging) e.preventDefault(); }   // stop the page scrolling
+      function onUp() {
+        const drop = dragging && target && okDay(target.dataset.date) ? target.dataset.date : null;
+        const wasDragging = dragging;
+        cleanup();
+        if (wasDragging) {
+          pieceDragJustEnded = true;
+          setTimeout(() => { pieceDragJustEnded = false; }, 0);
+        }
+        if (drop) movePlanPiece(card.dataset.taskId, fromDay, drop);
+      }
+      function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); cleanup(); } }
+      function cleanup() {
+        clearTimeout(holdTimer); clearInterval(scrollTimer);
+        ghost?.remove();
+        card.classList.remove('is-drag-source', 'is-holding');
+        document.body.classList.remove('plan-dragging');
+        content.querySelectorAll('.drop-ok, .drop-no, .drop-hover').forEach(d =>
+          d.classList.remove('drop-ok', 'drop-no', 'drop-hover'));
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', cleanup);
+        document.removeEventListener('touchmove', onTouchMove);
+        document.removeEventListener('keydown', onKey, true);
+        dragging = false;
+      }
+
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', cleanup);
+      document.addEventListener('touchmove', onTouchMove, { passive: false });
+      document.addEventListener('keydown', onKey, true);
+      if (isTouch) {
+        card.classList.add('is-holding');
+        holdTimer = setTimeout(() => { navigator.vibrate?.(15); start(); }, 350);
+      }
     });
   });
 }
@@ -3803,15 +3929,16 @@ function renderWeekly() {
 
 function showDayDetail(dateStr) {
   const sMap = subjectMap();
-  const wMap = buildWorkDayMap();
 
   // Tasks due today — sorted by priority
   const dt = tasks
     .filter(t => t.due === dateStr)
     .sort((a, b) => priorityScore(b, sMap[b.subject]) - priorityScore(a, sMap[a.subject]));
 
-  // Tasks the scheduler says to work on today — but NOT due today
-  const dw = (wMap[dateStr] || []).filter(t => t.due !== dateStr);
+  // Plan pieces for this day that are NOT due today. Finished pieces stay
+  // (crossed out) so they can be unchecked again, like in the Daily Schedule.
+  const schedDay = buildDailySchedule().find(d => d.date === dateStr);
+  const dw = (schedDay?.tasks || []).filter(t => t.due !== dateStr);
 
   const de = events.filter(e => e.date === dateStr);
 
@@ -3824,14 +3951,17 @@ function showDayDetail(dateStr) {
     meta.push(`<span class="detail-badge" style="border-left:3px solid ${s.color}">${escHtml(s.label)}</span>`);
     if (t.estimatedMins) meta.push(`<span class="detail-badge">${tnIcon('clock')} ${t.estimatedMins >= 60 ? (t.estimatedMins/60 % 1 === 0 ? t.estimatedMins/60 + 'h' : (t.estimatedMins/60).toFixed(1) + 'h') : t.estimatedMins + ' min'}</span>`);
     if (t.difficulty && isClassic()) meta.push(`<span class="detail-stars">${'★'.repeat(t.difficulty)}${'☆'.repeat(5-t.difficulty)}</span>`);
-    if (t.done) meta.push(`<span class="detail-badge" style="color:#16a34a;border-color:#bbf7d0">✓ Done</span>`);
+    if (t.done) meta.push(`<span class="detail-badge detail-done-badge">✓ Done</span>`);
     if (subs.length) meta.push(`<span class="detail-badge">☰ ${subsDone}/${subs.length} steps</span>`);
 
     return `
-      <div class="detail-card${t.done ? ' detail-card-done' : ''}">
+      <div class="detail-card is-due${t.done ? ' detail-card-done' : ''}" style="--subject-color:${s.color}">
         <div class="detail-color-bar" style="background:${t.done ? '#16a34a' : s.color}"></div>
+        <input type="checkbox" class="card-checkbox detail-check" style="--subject-color:${s.color}"
+               data-kind="due" data-task-id="${escHtml(String(t.id))}" ${t.done ? 'checked' : ''}
+               aria-label="${escHtml(t.name)} done" />
         <div class="detail-card-body">
-          <div class="detail-card-title ${t.done ? 'done-title' : ''}">${escHtml(t.name)}</div>
+          <div class="detail-card-title ${t.done ? 'done-title' : ''}"><span class="card-title-text">${escHtml(t.name)}</span></div>
           <div class="detail-card-meta">${meta.join('')}</div>
           ${t.notes ? `<div class="detail-card-notes">${escHtml(t.notes)}</div>` : ''}
           ${subs.length ? `<div class="detail-card-subs">${subs.map(s => `<span style="opacity:${s.done?0.5:1}">${s.done?'✓':'○'} ${escHtml(s.text)}</span>`).join(' · ')}</div>` : ''}
@@ -3847,11 +3977,16 @@ function showDayDetail(dateStr) {
     meta.push(`<span class="detail-badge">${tnIcon('calendar')} Due ${prettyDate(t.due)}</span>`);
     if (t.estimatedMins) meta.push(`<span class="detail-badge">${tnIcon('clock')} ${fmtMins(t.estimatedMins)}</span>`);
     if (t.difficulty && isClassic()) meta.push(`<span class="detail-stars">${'★'.repeat(t.difficulty)}${'☆'.repeat(5-t.difficulty)}</span>`);
+    const what = t.partCount > 1 ? `Part ${t.partIndex} of ${t.partCount} of ${t.name}` : t.name;
     return `
-      <div class="detail-card detail-card-study">
+      <div class="detail-card detail-card-study${t.pieceDone ? ' detail-card-done' : ''}" style="--subject-color:${s.color}">
         <div class="detail-color-bar" style="background:${s.color}"></div>
+        <input type="checkbox" class="card-checkbox detail-check" style="--subject-color:${s.color}"
+               data-kind="piece" data-task-id="${escHtml(String(t.id))}" data-day="${dateStr}"
+               data-mins="${t.minsNeeded}" ${t.pieceDone ? `checked data-done-idx="${t.doneIdx}"` : ''}
+               aria-label="${escHtml(what)} done" />
         <div class="detail-card-body">
-          <div class="detail-card-title">${escHtml(t.name)}</div>
+          <div class="detail-card-title ${t.pieceDone ? 'done-title' : ''}"><span class="card-title-text">${escHtml(t.name)}</span>${t.partCount > 1 ? ` <span class="detail-part">Part ${t.partIndex} of ${t.partCount}</span>` : ''}</div>
           <div class="detail-card-meta">${meta.join('')}</div>
           ${t.notes ? `<div class="detail-card-notes">${escHtml(t.notes)}</div>` : ''}
         </div>
@@ -3908,6 +4043,38 @@ function showDayDetail(dateStr) {
   document.querySelectorAll('.delete-event-btn').forEach(btn =>
     btn.addEventListener('click', () => deleteEvent(btn.dataset.id))
   );
+
+  // #20: check things off right in the calendar. A due task finishes the
+  // whole task (like the board); a study piece finishes just that piece
+  // (like the Daily Schedule). Then the calendar and this pop-up redraw.
+  // The finish animation plays first (checkbox pops, a line draws across the
+  // name, like on the board); then the calendar and pop-up redraw.
+  document.querySelectorAll('#dayDetailTasks .detail-check').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const done = cb.checked;
+      if (cb.dataset.kind === 'due') handleCheck(cb.dataset.taskId);
+      else togglePlanPiece(cb);
+      document.querySelectorAll('#dayDetailTasks .detail-check').forEach(c => { c.disabled = true; });
+      const card = cb.closest('.detail-card');
+      card?.classList.add(done ? 'just-done' : 'just-undone');
+      // A due task also gets its "✓ Done" label, which fades in with the green
+      // (or fades out when unchecked).
+      if (card?.classList.contains('is-due')) {
+        const meta = card.querySelector('.detail-card-meta');
+        if (done && meta && !meta.querySelector('.detail-done-badge'))
+          meta.insertAdjacentHTML('beforeend', '<span class="detail-badge detail-done-badge is-new">✓ Done</span>');
+        if (!done) card.querySelector('.detail-done-badge')?.classList.add('is-leaving');
+      }
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(() => {
+        selectedDay = dateStr;
+        renderCalendar();
+        if (document.getElementById('dayDetail').classList.contains('hidden')) return;  // closed meanwhile
+        showDayDetail(dateStr);
+        document.querySelector(`#dayDetailTasks .detail-check[data-task-id="${CSS.escape(cb.dataset.taskId)}"]`)?.focus();
+      }, reduce ? 150 : (done ? 1350 : 650));
+    });
+  });
 }
 
 // ── Day pop-up (Dec 4) ────────────────────────────────────
@@ -4514,7 +4681,31 @@ const GRADIENTS = [
   { name: 'Slate',     value: 'linear-gradient(135deg,#475569,#1e293b)' },
   { name: 'Peach',     value: 'linear-gradient(135deg,#fbbf24,#f87171)' },
   { name: 'Night',     value: 'linear-gradient(135deg,#1e1b4b,#7c3aed)' },
+  // #14 (Dec 13): softer ones that fit the Paper look
+  { name: 'Dawn',      value: 'linear-gradient(135deg,#fde68a,#fca5a5)' },
+  { name: 'Lagoon',    value: 'linear-gradient(135deg,#a5f3fc,#c4b5fd)' },
+  { name: 'Meadow',    value: 'linear-gradient(135deg,#d9f99d,#86efac)' },
+  { name: 'Dusk',      value: 'linear-gradient(135deg,#fbcfe8,#a78bfa)' },
+  { name: 'Sand',      value: 'linear-gradient(135deg,#f5e6c8,#e8c9a0)' },
+  { name: 'Mint',      value: 'linear-gradient(135deg,#ccfbf1,#bae6fd)' },
+  { name: 'Berry',     value: 'linear-gradient(135deg,#9d174d,#4c1d95)' },
+  { name: 'Deep sea',  value: 'linear-gradient(135deg,#0f172a,#0e7490)' },
 ];
+
+// #14: ready-made solid backgrounds (calm, a few light and a few dark)
+const SOLID_COLORS = [
+  { name: 'Paper',    value: '#f4f1ea' },
+  { name: 'Sand',     value: '#e9dfcc' },
+  { name: 'Sage',     value: '#dfe7dc' },
+  { name: 'Mist',     value: '#dde6ee' },
+  { name: 'Lavender', value: '#e7e1f3' },
+  { name: 'Blush',    value: '#f3e1e1' },
+  { name: 'Stone',    value: '#d9d6cf' },
+  { name: 'Slate',    value: '#3a3f47' },
+  { name: 'Forest',   value: '#26352b' },
+  { name: 'Ink',      value: '#1f2233' },
+];
+const customGradient = (a, b) => `linear-gradient(135deg,${a},${b})`;
 
 function getStyle() {
   return JSON.parse(localStorage.getItem('hw-style') || 'null') || { bg: null, font: 'Inter', boardTitle: 'Homework Tracker', boardEmoji: '📚' };
@@ -4645,14 +4836,21 @@ function syncCustomizePanelToStyle() {
     p.classList.toggle('active', p.dataset.font === currentFont(s))
   );
   const bg = s.bg || '';
+  document.querySelectorAll('.gradient-swatch').forEach(sw =>
+    sw.classList.toggle('active', sw.dataset.gradient === bg)
+  );
   if (!bg || bg.match(/^#|^rgb/)) {
     activateBgTab('color');
     if (bg) document.getElementById('bgColorPicker').value = bg.slice(0, 7);
   } else if (bg.match(/^linear-gradient|^radial-gradient/)) {
     activateBgTab('gradient');
-    document.querySelectorAll('.gradient-swatch').forEach(sw =>
-      sw.classList.toggle('active', sw.dataset.gradient === bg)
-    );
+    // a homemade gradient: put its two colors back in the pickers
+    const hexes = bg.match(/#[0-9a-fA-F]{6}/g);
+    if (hexes && hexes.length >= 2 && !GRADIENTS.some(g => g.value === bg)) {
+      document.getElementById('gradFrom').value = hexes[0];
+      document.getElementById('gradTo').value   = hexes[1];
+      updateGradPreview();
+    }
   } else if (bg.startsWith('url(')) {
     activateBgTab('image');
   }
@@ -4667,23 +4865,41 @@ function activateBgTab(tab) {
   document.getElementById('bgTabImage').classList.toggle('hidden',    tab !== 'image');
 }
 
-// Build gradient swatches
-(function buildGradientSwatches() {
-  const grid = document.getElementById('gradientSwatches');
-  GRADIENTS.forEach(g => {
+// Build the solid and gradient swatches. Both use .gradient-swatch, so
+// "only one is picked" and Reset work the same for both.
+function buildBgSwatches(gridId, list, kind) {
+  const grid = document.getElementById(gridId);
+  list.forEach(g => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'gradient-swatch';
+    btn.className = 'gradient-swatch' + (kind === 'solid' ? ' solid-swatch' : '');
     btn.style.background = g.value;
     btn.dataset.gradient = g.value;
     btn.title = g.name;
+    btn.setAttribute('aria-label', `${g.name} ${kind} background`);
     btn.addEventListener('click', () => {
       const s = getStyle(); s.bg = g.value; saveStyle(s); applyBg(g.value);
       document.querySelectorAll('.gradient-swatch').forEach(sw => sw.classList.toggle('active', sw === btn));
+      if (kind === 'solid') document.getElementById('bgColorPicker').value = g.value;
     });
     grid.appendChild(btn);
   });
-})();
+}
+buildBgSwatches('solidSwatches', SOLID_COLORS, 'solid');
+buildBgSwatches('gradientSwatches', GRADIENTS, 'gradient');
+
+// #14: make your own gradient from two colors
+function updateGradPreview() {
+  document.getElementById('gradPreview').style.background =
+    customGradient(document.getElementById('gradFrom').value, document.getElementById('gradTo').value);
+}
+updateGradPreview();
+['gradFrom', 'gradTo'].forEach(id => document.getElementById(id).addEventListener('input', () => {
+  const bg = customGradient(document.getElementById('gradFrom').value, document.getElementById('gradTo').value);
+  updateGradPreview();
+  const s = getStyle(); s.bg = bg; saveStyle(s); applyBg(bg);
+  document.querySelectorAll('.gradient-swatch').forEach(sw => sw.classList.remove('active'));
+}));
 
 // Background tab switching
 document.querySelectorAll('.customize-tab').forEach(tab =>
@@ -5059,8 +5275,15 @@ window.addEventListener('pointerup',     () => { pointerHeld = false; setTimeout
 window.addEventListener('pointercancel', () => { pointerHeld = false; setTimeout(flushPendingSync, 150); }, true);
 document.addEventListener('focusout', () => setTimeout(flushPendingSync, 150));
 
+// Live sync waits while a check-off animation plays, so a redraw doesn't cut
+// it off halfway. (Firebase sends saved data back with its keys in a different
+// order, which can look like a change and redraw the board.)
+let checkAnimUntil = 0;
+function markCheckAnimation() { checkAnimUntil = Date.now() + 1500; }
+
 function userIsBusy() {
   if (pointerHeld || touchItemDragging) return true;
+  if (Date.now() < checkAnimUntil) return true;
   const a = document.activeElement;
   if (a && (a.matches('input, textarea, select, [contenteditable="true"]'))) return true;
   if (document.querySelector('.modal-overlay:not(.hidden), .tn-pop, .card-body.is-editing')) return true;

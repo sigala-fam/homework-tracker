@@ -4561,21 +4561,6 @@ body[data-boot="board"] .sk-board { display: flex; }
 #demoPanelPlan .spp-item.is-checked .bp-box { background: var(--accent); border-color: var(--accent); animation: bp-pop 0.3s ease; }
 #demoPanelPlan .spp-item.is-checked .bp-box::after { opacity: 1; }
 
-/* #7: "What do the numbers mean?" fold-out above the Priority List */
-.plan-help {
-  margin: 0 0 12px; padding: 8px 14px;
-  border: 1px solid var(--border-soft); border-radius: 10px;
-  background: var(--surface); color: var(--muted);
-  font-size: 13px; line-height: 1.55;
-}
-.plan-help summary {
-  cursor: pointer; color: var(--text); font-weight: 600; padding: 2px 0;
-}
-.plan-help summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
-.plan-help p { margin: 8px 0 0; }
-.plan-help p:last-child { margin-bottom: 4px; }
-.plan-help strong { color: var(--text); }
-
 /* Settings → Your account: download data + delete account */
 .account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .delete-warning {
@@ -4594,3 +4579,96 @@ body[data-boot="board"] .sk-board { display: flex; }
   .account-actions button, #deleteAccountForm .form-actions button { min-height: 44px; }
   #deleteAccountForm input { font-size: 16px; }   /* no iPhone zoom */
 }
+
+/* #20: checkboxes in the calendar's day pop-up */
+.detail-check { align-self: flex-start; margin: 12px 0 0 12px; }
+.day-detail.is-popup .detail-check { margin: 9px 0 0 8px; }
+.detail-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.detail-part {
+  font-size: 11px; font-weight: 500; color: var(--muted);
+  margin-left: 4px; white-space: nowrap;
+}
+
+/* #14: solid color presets + make-your-own gradient (Customize → Background) */
+.customize-solid-grid { grid-template-columns: repeat(5, 1fr); margin-bottom: 10px; }
+.customize-solid-grid .gradient-swatch { height: 30px; }
+.solid-swatch { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
+[data-theme="dark"] .solid-swatch { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14); }
+.gradient-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.customize-own-grad { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.customize-own-grad-row { display: flex; align-items: center; gap: 8px; }
+.customize-grad-preview { flex: 1; height: 34px; border-radius: 8px; border: 1px solid var(--border); }
+@media (prefers-reduced-motion: reduce) { .gradient-swatch:hover { transform: none; } }
+
+/* Drag a piece to another day (Daily Schedule) */
+.schedule-day.is-free .schedule-day-header { border-bottom: none; padding-top: 7px; padding-bottom: 7px; }
+.schedule-day.is-free .schedule-day-tasks { display: none; }
+.schedule-day.is-free .schedule-day-header::after {
+  content: 'Free day'; margin-left: auto; font-size: 12px; color: var(--muted); font-style: italic;
+}
+.schedule-day.is-free .schedule-time-badge { display: none; }
+.schedule-task-plannable:not(.is-piece-done) { cursor: grab; }
+.schedule-task.is-holding { transition: transform 0.35s; transform: scale(0.98); }
+.schedule-task.is-drag-source { opacity: 0.35; }
+.schedule-drag-ghost {
+  position: fixed; z-index: 9999; pointer-events: none; margin: 0;
+  box-shadow: var(--shadow-lg); transform: rotate(-1.5deg); cursor: grabbing;
+  background: var(--surface); border-radius: 8px;
+}
+body.plan-dragging, body.plan-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.schedule-day.drop-no  { opacity: 0.45; }
+.schedule-day.drop-ok.drop-hover { outline: 2px dashed var(--accent); outline-offset: 2px; background: var(--accent-soft); }
+.schedule-day.drop-no.drop-hover { outline: 2px dashed var(--border); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .schedule-drag-ghost { transform: none; }
+  .schedule-task.is-holding { transition: none; }
+}
+
+/* Calendar pop-up: the same finish animation as the board. Crossed out is
+   a drawn line (.card-title-text), so it can animate left → right. */
+.detail-card-title.done-title { text-decoration: none; }
+.detail-card-done .card-title-text { background-size: 100% 1.5px; }
+.detail-card.just-done .card-checkbox { animation: done-pop 0.3s ease-out; }
+.detail-card.just-done .card-checkbox::after { animation: done-tick 0.25s ease-out 0.05s both; }
+.detail-card.just-done .card-title-text { animation: done-strike 0.45s ease-in-out 0.15s both; }
+.detail-card.just-done .detail-card-title { animation: done-dim 0.45s ease-in-out 0.15s both; }
+.detail-card.just-undone .card-checkbox { animation: done-pop 0.3s ease-out; }
+.detail-card.just-undone .card-title-text { animation: undo-strike 0.35s ease-in-out 0.05s both; }
+.detail-card.just-undone .detail-card-title { animation: undo-dim 0.35s ease-in-out 0.05s both; }
+@media (prefers-reduced-motion: reduce) {
+  .detail-card.just-done .card-checkbox, .detail-card.just-done .card-checkbox::after,
+  .detail-card.just-done .card-title-text, .detail-card.just-done .detail-card-title,
+  .detail-card.just-undone .card-checkbox, .detail-card.just-undone .card-title-text,
+  .detail-card.just-undone .detail-card-title { animation: none; }
+}
+
+/* Calendar pop-up: after the line draws across, the card slowly turns green
+   (background, the stripe on the left for due tasks, and the "✓ Done" label).
+   Unchecking fades the green back out. */
+.day-detail { --done-tint: rgba(22, 163, 74, 0.08); }
+[data-theme="dark"] .day-detail { --done-tint: rgba(22, 163, 74, 0.14); }
+.detail-card-done,
+.day-detail.is-popup .detail-card-done { background: var(--done-tint); }
+.day-detail.is-popup .detail-card-done:hover { background: rgba(22, 163, 74, 0.13); }
+.detail-done-badge { color: #16a34a; border-color: #bbf7d0; }
+[data-theme="dark"] .detail-done-badge { color: #4ade80; border-color: #166534; }
+
+.detail-card.just-done { animation: done-green-bg 0.7s ease-in-out 0.55s both; }
+.detail-card.just-done.is-due .detail-color-bar { animation: done-green-bar 0.7s ease-in-out 0.55s both; }
+.detail-done-badge.is-new { animation: done-badge-in 0.4s ease-out 0.85s both; }
+.detail-card.just-undone { animation: undo-green-bg 0.45s ease-in-out both; }
+.detail-card.just-undone.is-due .detail-color-bar { animation: undo-green-bar 0.45s ease-in-out both; }
+.detail-done-badge.is-leaving { animation: done-badge-out 0.25s ease-in both; }
+@keyframes done-green-bg  { from { background-color: transparent; } to { background-color: var(--done-tint); } }
+@keyframes undo-green-bg  { from { background-color: var(--done-tint); } to { background-color: transparent; } }
+@keyframes done-green-bar { from { background-color: var(--subject-color); } to { background-color: #16a34a; } }
+@keyframes undo-green-bar { from { background-color: #16a34a; } to { background-color: var(--subject-color); } }
+@keyframes done-badge-in  { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes done-badge-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .detail-card.just-done, .detail-card.just-undone,
+  .detail-card.just-done.is-due .detail-color-bar, .detail-card.just-undone.is-due .detail-color-bar,
+  .detail-done-badge.is-new, .detail-done-badge.is-leaving { animation: none; }
+}
+.day-detail.is-popup .detail-badge.detail-done-badge { color: #16a34a; }
+[data-theme="dark"] .day-detail.is-popup .detail-badge.detail-done-badge { color: #4ade80; }

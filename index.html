@@ -25,7 +25,7 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing68" />
+  <link rel="stylesheet" href="style.css?v=landing71" />
   <!-- Paper design (default). Customize → Design → "Classic" switches this
        file off to bring back the original look. -->
   <link rel="stylesheet" href="paper.css?v=landing69" id="paperCss" />
@@ -611,6 +611,7 @@
         </div>
       </div>
       <div id="planContent" class="plan-content"></div>
+      <p id="planDragStatus" class="sr-only" role="status" aria-live="polite"></p>
     </div>
   </div>
 
@@ -1230,6 +1231,7 @@
         <button class="customize-tab" data-tab="image">Image</button>
       </div>
       <div class="customize-tab-body" id="bgTabColor">
+        <div class="customize-gradient-grid customize-solid-grid" id="solidSwatches"></div>
         <div class="customize-color-row">
           <input type="color" id="bgColorPicker" value="#ecebe8" class="customize-color-input" />
           <span class="customize-hint">Pick any color</span>
@@ -1237,6 +1239,14 @@
       </div>
       <div class="customize-tab-body hidden" id="bgTabGradient">
         <div class="customize-gradient-grid" id="gradientSwatches"></div>
+        <div class="customize-own-grad">
+          <span class="customize-hint">Make your own</span>
+          <div class="customize-own-grad-row">
+            <input type="color" id="gradFrom" value="#c4b5fd" class="customize-color-input" aria-label="Gradient first color" />
+            <span class="customize-grad-preview" id="gradPreview" aria-hidden="true"></span>
+            <input type="color" id="gradTo" value="#fbcfe8" class="customize-color-input" aria-label="Gradient second color" />
+          </div>
+        </div>
       </div>
       <div class="customize-tab-body hidden" id="bgTabImage">
         <input type="text" class="customize-img-url" id="bgImageUrl" placeholder="Paste an image URL…" />
@@ -1297,6 +1307,6 @@
   <script src="icons.js?v=landing63" defer></script>
   <script src="picker.js?v=landing62" defer></script>
   <script src="dialogs.js?v=landing62" defer></script>
-  <script type="module" src="app.js?v=landing68"></script>
+  <script type="module" src="app.js?v=landing72"></script>
 </body>
 </html>
