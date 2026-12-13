@@ -307,8 +307,8 @@
    and --zoom on #boardView. A custom background from Customize
    (body[data-bg]) turns the dots off.
 ══════════════════════════════════════════════════════════ */
-:root { --dot: #cdcac3; }
-[data-theme="dark"] { --dot: #322f2a; }  /* softer: about as faint as the light-mode dots */
+:root { --dot: #d9d7d1; }  /* softer (Dec 13) */
+[data-theme="dark"] { --dot: #2a2723; }  /* softer again (Dec 13) */
 html:not([data-theme="dark"]) body { background-image: none; }
 body:not([data-bg]) .board-view {
   background-image: radial-gradient(circle, var(--dot) 1.1px, transparent 1.5px);
