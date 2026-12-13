@@ -31,6 +31,7 @@
     plus: '<path d="M8 3v10M3 8h10"/>',
     alert: '<path d="M8 2l6.5 11.5h-13zM8 6.5v3M8 11.6v.01"/>',
     undo: '<path d="M5 3.5L2.5 6 5 8.5M2.5 6h7a4 4 0 0 1 0 8H6"/>',
+    help: '<circle cx="8" cy="8" r="6.5"/><path d="M6.2 6.2a1.9 1.9 0 0 1 3.6.7c0 1.3-1.8 1.6-1.8 2.8M8 11.6v.01"/>',
     flask: '<path d="M6 1.5h4M6.5 1.5v4.5L2.8 12.6a1.3 1.3 0 0 0 1.1 1.9h8.2a1.3 1.3 0 0 0 1.1-1.9L9.5 6V1.5M4.5 10h7"/>',
   };
   function tnIcon(name, size) {

@@ -7,10 +7,10 @@ import { getAuth, onAuthStateChanged, signOut, updateProfile,
          createUserWithEmailAndPassword,
          sendPasswordResetEmail,
          EmailAuthProvider, reauthenticateWithCredential,
-         updatePassword }                                        from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+         updatePassword, reauthenticateWithPopup, deleteUser }   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, getDocFromServer,
-         collection, addDoc, serverTimestamp }          from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
+         collection, addDoc, serverTimestamp, getDocs } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject, listAll } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
 
 // ── Midnight, the pixel-cat on the sign-in screen ─────────
 import { mountMidnight, midnightOn, setMidnightOn, onMidnightChange,
@@ -179,7 +179,11 @@ function paintSaveStatus(justSaved) {
     : state === 'offline' ? 'You’re offline. Your changes are kept on this device and will be saved when the internet comes back.'
     : state === 'saving' ? 'Saving your changes…' : 'All changes saved';
 }
+// Set while an account is being deleted, so nothing saves the data back.
+let accountDeleting = false;
+
 function cloudSave(ref, data, opts) {
+  if (accountDeleting) return Promise.resolve();
   if (!savesInFlight) savingSince = Date.now();
   savesInFlight++;
   clearTimeout(savedTimer);
@@ -394,6 +398,7 @@ function showSuggestMsg(text, ok) {
   suggestMsg.classList.remove('hidden');
 }
 document.getElementById('ddWhatsNew').addEventListener('click', () => { location.href = 'updates.html'; });
+document.getElementById('ddFaq').addEventListener('click', () => { location.href = 'faq.html'; });
 document.getElementById('ddSuggest').addEventListener('click', openSuggest);
 document.getElementById('closeSuggest').addEventListener('click', closeSuggest);
 document.getElementById('cancelSuggest').addEventListener('click', closeSuggest);
@@ -2144,7 +2149,7 @@ function showInlineAdd(subjId) {
     <input class="inline-add-name" type="text" placeholder="Task name…" aria-label="Task name" autocomplete="off" />
     <div class="inline-add-more" hidden>
       <div class="inline-add-meta">
-        <input class="inline-add-date" type="date" value="${todayStr()}" aria-label="Due date" />
+        <input class="inline-add-date" type="date" value="${todayStr()}" aria-label="Due date (optional)" />
         <select class="inline-add-est" aria-label="How long will it take?">
           <option value="">How long?</option>
           <option value="15">15 min</option>
@@ -2886,7 +2891,18 @@ function renderRankedList() {
     .map(t => ({ ...t, score: priorityScore(t, sMap[t.subject]) }))
     .sort((a, b) => b.score - a.score);
 
-  content.innerHTML = scored.map((t, i) => {
+  // #7: a small fold-out that explains the rank and the score. The score
+  // number only shows in the Classic design, so that line only shows there.
+  const helpHtml = `
+    <details class="plan-help">
+      <summary>What do the numbers mean?</summary>
+      <p><strong>#1, #2, #3…</strong> is the order to do things in. #1 is the task to start first.</p>
+      ${isClassic() ? `<p><strong>The number on the right</strong> is a score from 0 to 100. Higher means do it sooner. Most of it (60%) is about time: how close the due date is compared to the free time you have before then. Overdue tasks get full points here. The rest (40%) is how hard the task is and how important its subject is.</p>` : ''}
+      <p><strong>Do First</strong> is a score of 80 or more, <strong>Do Next</strong> is 60 to 79, <strong>Plan For</strong> is 40 to 59, and <strong>Later</strong> is under 40.</p>
+      <p>Tasks without a due date aren’t in the Plan. They stay on your board.</p>
+    </details>`;
+
+  content.innerHTML = helpHtml + scored.map((t, i) => {
     const subj  = sMap[t.subject] || { label: t.subject, color: '#aaa' };
     const lbl   = priorityLabel(t.score);
     const due   = dueLabel(t.due);
@@ -2914,7 +2930,7 @@ function renderRankedList() {
             ${stars ? `<span class="priority-stars">${stars}</span>` : ''}
           </div>` : ''}
         </div>
-        ${classic ? `<span class="priority-score">${t.score}</span>` : ''}
+        ${classic ? `<span class="priority-score" title="Score ${t.score} out of 100. Higher means do it sooner.">${t.score}</span>` : ''}
       </div>`;
   }).join('');
 
@@ -4042,11 +4058,11 @@ document.getElementById('taskForm').addEventListener('submit', e => {
   e.preventDefault();
   const name     = document.getElementById('taskName').value.trim();
   const subject  = document.getElementById('taskSubject').value;
-  const due      = document.getElementById('taskDue').value;
+  const due      = document.getElementById('taskDue').value || null; // #17: no date is fine
   const notes    = document.getElementById('taskNotes').value.trim();
   const est      = parseInt(document.getElementById('taskEstimate').value) || null;
   const diff     = parseInt(document.getElementById('taskDifficulty').value) || null;
-  if (!name || !subject || !due) return;
+  if (!name || !subject) return;
   addTask(name, subject, due, notes, est, diff);
   closeModal();
 });
@@ -5761,6 +5777,162 @@ document.getElementById('pwSendReset').addEventListener('click', async () => {
       ? 'Too many tries. Wait a few minutes, then try again.'
       : 'Could not send the reset email. Try again in a moment.');
   }
+});
+
+// ── Your account: Download my data + Delete my account (Settings) ──
+// Everything a person has lives in three places: their user doc
+// (users/{uid}: board list, settings, notices), one doc per board
+// (users/{uid}/boards/{id}: tasks, events, notes…) and their pictures in
+// Storage (users/{uid}/boards/{id}/…). Both features read all three.
+const myBoardsCol = () => collection(db, 'users', currentUser.uid, 'boards');
+
+// Firestore dates become readable text like "2026-12-13T18:00:00.000Z".
+function exportReplacer(key, value) {
+  const raw = this[key];
+  if (raw && typeof raw.toDate === 'function') return raw.toDate().toISOString();
+  return value;
+}
+
+async function downloadMyData(msgEl) {
+  if (!currentUser) return;
+  const show = (text) => { if (msgEl) { msgEl.textContent = text; msgEl.classList.remove('hidden'); } };
+  show('Getting your data ready…');
+  try {
+    const [userSnap, boardsSnap] = await withTimeout(
+      Promise.all([getDoc(userDocRef()), getDocs(myBoardsCol())]), 20000);
+    const data = {
+      about: 'Everything TaskNest has saved for your account. Pictures are included as links.',
+      exportedAt: new Date().toISOString(),
+      account: {
+        email:      currentUser.email,
+        name:       currentUser.displayName || null,
+        created:    currentUser.metadata?.creationTime || null,
+        signInWith: currentUser.providerData.map(p => p.providerId === 'password' ? 'email and password' : p.providerId),
+      },
+      profileAndSettings: userSnap.exists() ? userSnap.data() : {},
+      boards: boardsSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+    };
+    const blob = new Blob([JSON.stringify(data, exportReplacer, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `tasknest-data-${todayStr()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    show(`Downloaded ${a.download}. It's a text file you can open with any text editor.`);
+  } catch (err) {
+    console.error('Download my data failed:', err);
+    show("Couldn't get your data. Check your internet and try again.");
+  }
+}
+document.getElementById('downloadMyData').addEventListener('click', () =>
+  downloadMyData(document.getElementById('downloadDataMsg')));
+
+// Pictures: delete every file in the person's Storage folder. listAll finds
+// leftovers too; if listing isn't allowed we still delete the pictures the
+// boards point to.
+async function deleteAllMyPictures(boardDocs) {
+  const urls = boardDocs.flatMap(d => (d.data().canvasImages || []).map(i => i.url));
+  await Promise.all(urls.map(deleteStoredImage));
+  async function sweep(folder) {
+    const res = await listAll(folder);
+    await Promise.all(res.items.map(item => deleteObject(item).catch(() => {})));
+    await Promise.all(res.prefixes.map(sweep));
+  }
+  try { await sweep(storageRef(storage, `users/${currentUser.uid}`)); }
+  catch (err) { console.warn('Could not list picture folder:', err.code || err); }
+}
+
+const delOverlay = document.getElementById('deleteAccountOverlay');
+const delForm    = document.getElementById('deleteAccountForm');
+const delWord    = document.getElementById('deleteConfirmWord');
+const delBtn     = document.getElementById('confirmDeleteAccount');
+const delMsg     = document.getElementById('deleteAccountMsg');
+function showDelMsg(text, ok) {
+  delMsg.textContent = text;
+  delMsg.classList.toggle('ok', !!ok);
+  delMsg.classList.remove('hidden');
+}
+function openDeleteAccount() {
+  delForm.reset();
+  delMsg.classList.add('hidden');
+  delBtn.disabled = true;
+  document.getElementById('deleteAccountUser').value = currentUser?.email || '';
+  document.getElementById('deletePasswordGroup').classList.toggle('hidden', !hasPassword());
+  document.getElementById('deleteGoogleNote').classList.toggle('hidden', hasPassword());
+  delOverlay.classList.remove('hidden');
+  (hasPassword() ? document.getElementById('deletePassword') : delWord).focus();
+}
+function closeDeleteAccount() {
+  if (delBtn.textContent === 'Deleting…') return;   // don't close halfway through
+  delForm.reset();                                   // never leave a password in the page
+  delOverlay.classList.add('hidden');
+}
+delWord.addEventListener('input', () => { delBtn.disabled = delWord.value.trim().toUpperCase() !== 'DELETE'; });
+document.getElementById('openDeleteAccount').addEventListener('click', openDeleteAccount);
+document.getElementById('closeDeleteAccount').addEventListener('click', closeDeleteAccount);
+document.getElementById('cancelDeleteAccount').addEventListener('click', closeDeleteAccount);
+document.getElementById('deleteDownloadFirst').addEventListener('click', () => downloadMyData(delMsg));
+delOverlay.addEventListener('click', e => { if (e.target === delOverlay) closeDeleteAccount(); });
+
+delForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!currentUser || delWord.value.trim().toUpperCase() !== 'DELETE') return;
+  const user     = currentUser;
+  const password = document.getElementById('deletePassword').value;
+  if (hasPassword() && !password) return showDelMsg('Type your password first.');
+
+  delBtn.disabled = true; delBtn.textContent = 'Deleting…';
+  // Step 1: prove it's really you. Nothing is deleted if this fails.
+  try {
+    if (hasPassword()) {
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+    } else {
+      await reauthenticateWithPopup(user, new GoogleAuthProvider());
+    }
+  } catch (err) {
+    const msgs = {
+      'auth/wrong-password':         "That password isn't right. Nothing was deleted.",
+      'auth/invalid-credential':     "That password isn't right. Nothing was deleted.",
+      'auth/too-many-requests':      'Too many tries. Wait a few minutes, then try again.',
+      'auth/popup-closed-by-user':   'The Google sign-in window was closed. Nothing was deleted.',
+      'auth/popup-blocked':          'Your browser blocked the Google sign-in window. Allow pop-ups for TaskNest, then try again.',
+      'auth/user-mismatch':          'That was a different Google account. Sign in with the one you use for TaskNest.',
+      'auth/network-request-failed': "Couldn't reach TaskNest. Check your internet. Nothing was deleted.",
+    };
+    showDelMsg(msgs[err.code] || 'Something went wrong. Nothing was deleted.');
+    delBtn.textContent = 'Delete my account'; delBtn.disabled = false;
+    return;
+  }
+
+  // Step 2: stop saving and syncing, then delete pictures, boards, the user
+  // doc, and last of all the sign-in account itself.
+  accountDeleting = true;
+  stopBoardSync();
+  stopUserSync();
+  try {
+    const boardsSnap = await getDocs(myBoardsCol());
+    await deleteAllMyPictures(boardsSnap.docs);
+    await Promise.all(boardsSnap.docs.map(d => deleteDoc(d.ref)));
+    await deleteDoc(userDocRef());
+    await deleteUser(user);     // signs them out; the sign-in screen comes back
+  } catch (err) {
+    console.error('Delete account failed:', err);
+    showDelMsg('Something went wrong partway through. Reload the page and try again, or email tasknesthelpdesk@gmail.com and we’ll finish it for you.');
+    delBtn.textContent = 'Delete my account';
+    return;   // accountDeleting stays on so nothing gets saved back
+  }
+
+  // Step 3: forget this account on this device too.
+  ['hw-tasks', 'hw-subjects', 'hw-columns', 'hw-events', 'hw-settings', 'hw-lastSuggest',
+   `hw-lastBoard-${user.uid}`].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+  delBtn.textContent = 'Delete my account';
+  delForm.reset();
+  delOverlay.classList.add('hidden');
+  document.getElementById('settingsOverlay').classList.add('hidden');
+  await tnAlert({ title: 'Your account is deleted', message: 'Your boards, tasks and pictures are gone, and your TaskNest account is closed. Thanks for trying TaskNest.' });
+  accountDeleting = false;   // safe now: signed out, nothing left to save
 });
 
 // Entry page → smoothly fade into the sign-in card.

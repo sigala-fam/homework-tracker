@@ -25,7 +25,7 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing67" />
+  <link rel="stylesheet" href="style.css?v=landing68" />
   <!-- Paper design (default). Customize → Design → "Classic" switches this
        file off to bring back the original look. -->
   <link rel="stylesheet" href="paper.css?v=landing69" id="paperCss" />
@@ -291,6 +291,7 @@
         <div class="site-footer-logo"><span class="logo-task">Task</span><span class="logo-nest">Nest</span></div>
         <nav class="site-footer-links" aria-label="Legal and contact">
           <a href="updates.html">What's New</a>
+          <a href="faq.html">Questions</a>
           <a href="privacy.html">Privacy Policy</a>
           <a href="terms.html">Terms of Use</a>
           <a href="cookies.html">Cookies</a>
@@ -442,6 +443,7 @@
           <button class="profile-menu-item" id="ddOpenSettings"><span class="tn-icon" data-icon="gear"></span> Settings</button>
           <button class="profile-menu-item" id="ddOpenClasses"><span class="tn-icon" data-icon="list"></span> Groups &amp; columns</button>
           <button class="profile-menu-item" id="ddWhatsNew"><span class="tn-icon" data-icon="sparkle"></span> What's New</button>
+          <button class="profile-menu-item" id="ddFaq"><span class="tn-icon" data-icon="help"></span> Questions &amp; help</button>
           <button class="profile-menu-item" id="ddSuggest"><span class="tn-icon" data-icon="bulb"></span> Suggest a feature</button>
 
           <div class="profile-divider"></div>
@@ -630,8 +632,8 @@
             <select id="taskSubject" required></select>
           </div>
           <div class="form-group">
-            <label for="taskDue">Due date</label>
-            <input type="date" id="taskDue" required />
+            <label for="taskDue">Due date (optional)</label>
+            <input type="date" id="taskDue" />
           </div>
         </div>
         <div class="form-row">
@@ -1042,6 +1044,16 @@
       </div>
 
       <div class="settings-section">
+        <h4 class="settings-heading">Your account</h4>
+        <p class="modal-hint">Download a copy of everything you've saved in TaskNest, or delete your account for good.</p>
+        <div class="account-actions">
+          <button type="button" class="btn-cancel" id="downloadMyData">Download my data</button>
+          <button type="button" class="btn-danger-soft" id="openDeleteAccount">Delete my account…</button>
+        </div>
+        <p class="modal-hint hidden" id="downloadDataMsg" role="status"></p>
+      </div>
+
+      <div class="settings-section">
         <h4 class="settings-heading">Developer Mode</h4>
         <p class="modal-hint">After finishing a task, log how long it actually took. Unlocks a Stats tab in the Plan view.</p>
         <label class="toggle-switch">
@@ -1095,6 +1107,37 @@
         <div class="form-actions">
           <button type="button" class="btn-cancel" id="cancelPassword">Cancel</button>
           <button type="submit" class="btn-save" id="savePassword">Change password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Delete my account (opened from Settings) ──
+       Two locks so it can't happen by accident: your password (or one more
+       Google sign-in) AND typing the word DELETE. -->
+  <div class="modal-overlay hidden" id="deleteAccountOverlay">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Delete your account</h3>
+        <button class="modal-close" id="closeDeleteAccount" aria-label="Close">✕</button>
+      </div>
+      <form class="task-form" id="deleteAccountForm" novalidate>
+        <p class="delete-warning">This deletes your account and everything in it right away: every board, task, event, sticky note and picture. <strong>It can't be undone.</strong></p>
+        <p class="modal-hint">Want to keep a copy? <button type="button" class="btn-forgot btn-inline" id="deleteDownloadFirst">Download my data</button> first.</p>
+        <input type="email" id="deleteAccountUser" autocomplete="username" hidden readonly />
+        <div class="form-group" id="deletePasswordGroup">
+          <label for="deletePassword">Your password</label>
+          <input type="password" id="deletePassword" autocomplete="current-password" />
+        </div>
+        <p class="modal-hint hidden" id="deleteGoogleNote">You sign in with Google, so Google will ask you to sign in one more time to prove it's you.</p>
+        <div class="form-group">
+          <label for="deleteConfirmWord">Type <strong>DELETE</strong> to confirm</label>
+          <input type="text" id="deleteConfirmWord" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        </div>
+        <p class="pw-change-msg hidden" id="deleteAccountMsg" role="status"></p>
+        <div class="form-actions">
+          <button type="button" class="btn-cancel" id="cancelDeleteAccount">Cancel</button>
+          <button type="submit" class="btn-danger" id="confirmDeleteAccount" disabled>Delete my account</button>
         </div>
       </form>
     </div>
@@ -1251,9 +1294,9 @@
   <!-- ?v= busts stale browser caches on deploy — bump it (here and on the
        midnight.js import inside app.js) whenever the scripts change. -->
   <script src="landing-demo.js?v=landing62" defer></script>
-  <script src="icons.js?v=landing62" defer></script>
+  <script src="icons.js?v=landing63" defer></script>
   <script src="picker.js?v=landing62" defer></script>
   <script src="dialogs.js?v=landing62" defer></script>
-  <script type="module" src="app.js?v=landing67"></script>
+  <script type="module" src="app.js?v=landing68"></script>
 </body>
 </html>
