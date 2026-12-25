@@ -637,6 +637,7 @@ function swapStatusItem(span, cls, html) {
 // ── View Switching ────────────────────────────────────────
 function showView(v) {
   activeView = v;
+  if (v !== 'calendar') stopSelectingEvents();
   ['board','calendar','plan'].forEach(name => {
     document.getElementById(name + 'View').classList.toggle('hidden', v !== name);
     document.getElementById('btn' + name.charAt(0).toUpperCase() + name.slice(1)).classList.toggle('active', v === name);
@@ -3798,7 +3799,7 @@ function renderMonthly() {
           .map(t => ({ name: t.name, color: sMap[t.subject]?.color || '#aaa', type: 'work' }));
 
         const eventItems = (evMap[date]||[]).map(e => ({
-          name: e.title, color: eventColor(e), type: 'event',
+          name: e.title, color: eventColor(e), type: 'event', evId: e.id,
         }));
         const items = [...dueItems, ...workItems, ...eventItems];
 
@@ -3815,7 +3816,7 @@ function renderMonthly() {
               return `<div class="day-chip day-chip-work" style="--chip:${it.color}" title="Study: ${escHtml(it.name)}">${escHtml(it.name)}</div>`;
             if (it.done)
               return `<div class="day-chip day-chip-done" style="--chip:${it.color}" title="Completed: ${escHtml(it.name)}">✓ ${escHtml(it.name)}</div>`;
-            return `<div class="day-chip" style="--chip:${it.color}" title="${escHtml(it.name)}">${escHtml(it.name)}</div>`;
+            return `<div class="day-chip"${it.evId ? ` data-ev-id="${escHtml(String(it.evId))}"` : ''} style="--chip:${it.color}" title="${escHtml(it.name)}">${escHtml(it.name)}</div>`;
           }).join('')}${more ? `<div class="day-more">+${more} more</div>` : ''}</div>`;
         }
 
@@ -3829,6 +3830,7 @@ function renderMonthly() {
   grid.querySelectorAll('.cal-day:not(.other-month)').forEach(el =>
     el.addEventListener('click', () => { selectedDay=el.dataset.date; renderMonthly(); showDayDetail(selectedDay); })
   );
+  refreshEventSelection();
 }
 
 function weekStart(d) { const r=new Date(d); r.setDate(r.getDate()-r.getDay()); return r; }
@@ -3886,7 +3888,7 @@ function renderWeekly() {
 
     const clubHtml = clubEvs.length
       ? clubEvs.map(e => {
-          return `<div class="weekly-item">
+          return `<div class="weekly-item" data-ev-id="${escHtml(String(e.id))}">
             <div class="weekly-item-dot" style="background:${eventColor(e)}"></div>
             <span class="weekly-item-name" title="${escHtml(e.title)}">${escHtml(e.title)}</span>
           </div>`;
@@ -3894,7 +3896,7 @@ function renderWeekly() {
       : `<span class="weekly-nothing">—</span>`;
 
     const persHtml = persEvs.length
-      ? persEvs.map(e => `<div class="weekly-item">
+      ? persEvs.map(e => `<div class="weekly-item" data-ev-id="${escHtml(String(e.id))}">
           <div class="weekly-item-dot" style="background:${PERSONAL_COLOR}"></div>
           <span class="weekly-item-name" title="${escHtml(e.title)}">${escHtml(e.title)}</span>
         </div>`).join('')
@@ -3925,6 +3927,7 @@ function renderWeekly() {
   grid.querySelectorAll('.weekly-row').forEach(el =>
     el.addEventListener('click', () => { selectedDay=el.dataset.date; showDayDetail(selectedDay); })
   );
+  refreshEventSelection();
 }
 
 function showDayDetail(dateStr) {
@@ -4006,6 +4009,8 @@ function showDayDetail(dateStr) {
     return `
       <div class="detail-card" data-event-id="${e.id}">
         <div class="detail-color-bar" style="background:${color}"></div>
+        ${selectingEvents ? `<input type="checkbox" class="card-checkbox detail-ev-select" style="--subject-color:var(--accent)"
+               data-id="${escHtml(String(e.id))}" aria-label="Select ${escHtml(e.title)}" />` : ''}
         <div class="detail-card-body">
           <div class="detail-card-title">${escHtml(e.title)}</div>
           <div class="detail-card-meta">${meta.join('')}</div>
@@ -4036,6 +4041,9 @@ function showDayDetail(dateStr) {
     `<div class="detail-empty">Nothing on this day.</div>`;
   document.getElementById('dayDetail').classList.remove('hidden');
   placeDayPopup(dateStr);
+  document.querySelectorAll('#dayDetailTasks .detail-ev-select').forEach(cb =>
+    cb.addEventListener('change', () => toggleEventSelected(cb.dataset.id)));
+  refreshEventSelection();
 
   document.querySelectorAll('.edit-event-btn').forEach(btn =>
     btn.addEventListener('click', () => openEditEvent(btn.dataset.id))
@@ -4111,9 +4119,10 @@ function closeDayPopup() {
   renderCalendar();
 }
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || document.getElementById('dayDetail').classList.contains('hidden') || isClassic()) return;
+  if (e.key !== 'Escape' || e.defaultPrevented) return;                // Esc already closed something else
   if (document.querySelector('.modal-overlay:not(.hidden)')) return;   // a window on top closes first
-  closeDayPopup();
+  if (!isClassic() && !document.getElementById('dayDetail').classList.contains('hidden')) closeDayPopup();
+  else if (selectingEvents) stopSelectingEvents();
 });
 document.addEventListener('pointerdown', e => {
   const pop = document.getElementById('dayDetail');
@@ -4121,42 +4130,80 @@ document.addEventListener('pointerdown', e => {
   // Opening Edit / Add Event: hide for now but remember the day, so the
   // pop-up comes back with the updated list after saving.
   if (e.target.closest('.modal-overlay, .tn-pop')) return;
-  if (e.target.closest('.cal-day, .weekly-row')) return;   // clicking another day just moves it
+  if (e.target.closest('.cal-day, .weekly-row, #calSelectBar')) return;   // clicking another day just moves it
   closeDayPopup();
 }, true);
 document.getElementById('calendarView').addEventListener('scroll', () => { if (!isClassic()) closeDayPopup(); }, { passive: true });
 
+// ── Repeating events: just this one / this and later / all ─
+// Every date of a repeating event is its own event; they share a
+// recurringGroupId. Asks which ones to change and returns their ids,
+// or null if the person cancels.
+async function askWhichRepeats(ev, { title, message, kind, lastKind = kind }) {
+  const series = events.filter(e => e.recurringGroupId === ev.recurringGroupId);
+  if (!ev.recurringGroupId || series.length < 2) return [ev.id];
+  const later = series.filter(e => e.date >= ev.date);
+  const buttons = [
+    { label: 'Cancel', value: null },
+    { label: 'Just this one', value: 'one', kind },
+  ];
+  // On the first date "later" would mean all of them; on the last, just this one.
+  if (later.length > 1 && later.length < series.length)
+    buttons.push({ label: `This and later (${later.length})`, value: 'later', kind });
+  buttons.push({ label: `All ${series.length}`, value: 'all', kind: lastKind });
+  const choice = await tnChoose({ title, message, buttons });
+  if (!choice) return null;
+  return (choice === 'all' ? series : choice === 'later' ? later : [ev]).map(e => e.id);
+}
+
 async function deleteEvent(id) {
   const ev = events.find(e => e.id === id);
   if (!ev) return;
-  if (ev.recurringGroupId) {
-    const groupEvents = events.filter(e => e.recurringGroupId === ev.recurringGroupId);
-    const choice = await tnChoose({
+  const count = events.filter(e => ev.recurringGroupId && e.recurringGroupId === ev.recurringGroupId).length;
+  let ids = [id];
+  if (count > 1) {
+    ids = await askWhichRepeats(ev, {
       title: `Delete "${ev.title}"?`,
-      message: `It repeats (${groupEvents.length} events in total).`,
-      buttons: [
-        { label: 'Cancel', value: null },
-        { label: 'Just this one', value: 'one', kind: 'danger-soft' },
-        { label: `All ${groupEvents.length}`, value: 'all', kind: 'danger' },
-      ],
+      message: `It repeats (${count} events in total).`,
+      kind: 'danger-soft', lastKind: 'danger',
     });
-    if (!choice) return;
-    events = choice === 'all'
-      ? events.filter(e => e.recurringGroupId !== ev.recurringGroupId)
-      : events.filter(e => e.id !== id);
-  } else {
-    if (!await tnConfirm({ title: `Delete "${ev.title}"?`, message: 'This event will be removed from your calendar.', confirmText: 'Delete', danger: true })) return;
-    events = events.filter(e => e.id !== id);
-  }
+    if (!ids) return;
+  } else if (!await tnConfirm({ title: `Delete "${ev.title}"?`, message: 'This event will be removed from your calendar.', confirmText: 'Delete', danger: true })) return;
+  const gone = new Set(ids);
+  events = events.filter(e => !gone.has(e.id));
   saveEvents();
   renderCalendar();
   if (selectedDay) showDayDetail(selectedDay);
 }
 
-function openEditEvent(id) {
-  const ev = events.find(e => e.id === id);
-  if (!ev) return;
-  editingEventId = id;
+// ── Editing one event, a repeating event, or several at once ─
+// The form is read once when it opens and again on Save. Only what is
+// different gets changed, so details that differ between events survive.
+let bulkEditIds    = null;        // ids being edited together (null = normal add/edit)
+let eventFormStart = null;        // what the form said when it opened
+let eventFormMixed = new Set();   // boxes left blank because the events differ
+
+function readEventForm() {
+  const val = id => document.getElementById(id).value;
+  const category = val('eventCategory');
+  const durSel   = val('eventDuration');
+  return {
+    title:     val('eventTitle').trim(),
+    date:      val('eventDate'),
+    startTime: val('eventTime')    || null,
+    endTime:   val('eventEndTime') || null,
+    category,
+    club:      category === 'club' ? val('eventClub').trim() : null,
+    color:     category === 'club' ? val('eventClubColor') : PERSONAL_COLOR,
+    durationMins: durSel === 'custom'
+      ? (((parseInt(val('eventDurationHours')) || 0) * 60 + (parseInt(val('eventDurationMins')) || 0)) || null)
+      : durSel === 'keep' ? 'keep' : (parseInt(durSel) || null),
+    notes:     val('eventNotes').trim(),
+    rawColor:  val('eventClubColor'),
+  };
+}
+
+function fillEventForm(ev) {
   document.getElementById('eventTitle').value    = ev.title;
   document.getElementById('eventDate').value     = ev.date;
   document.getElementById('eventTime').value     = ev.startTime || '';
@@ -4164,13 +4211,10 @@ function openEditEvent(id) {
   document.getElementById('eventCategory').value = ev.category;
   document.getElementById('eventNotes').value    = ev.notes || '';
 
-  const clubGroup = document.getElementById('clubGroup');
+  document.getElementById('clubGroup').classList.toggle('hidden', ev.category !== 'club');
   if (ev.category === 'club') {
-    clubGroup.classList.remove('hidden');
     document.getElementById('eventClub').value      = ev.club || '';
     document.getElementById('eventClubColor').value = ev.color || '#8B5CF6';
-  } else {
-    clubGroup.classList.add('hidden');
   }
 
   const durSel = document.getElementById('eventDuration');
@@ -4184,22 +4228,221 @@ function openEditEvent(id) {
     durSel.value = ev.durationMins ? String(ev.durationMins) : '';
     document.getElementById('eventDurationCustom').classList.add('hidden');
   }
-
-  document.querySelector('#eventOverlay .modal-header h3').textContent = 'Edit Event';
   document.getElementById('eventRepeatGroup').classList.add('hidden');
   document.getElementById('eventRepeatConsecutiveGroup').classList.add('hidden');
   document.getElementById('eventRepeatWeeklyGroup').classList.add('hidden');
+}
+
+const dayNum   = ds => { const [y, m, d] = ds.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
+const minsOf   = t  => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const timeOf   = n  => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+
+// Returns a copy of `ev` with only the edited details changed.
+function applyEventEdits(ev, was, now, mixed) {
+  const out = { ...ev };
+  const changed = k => now[k] !== was[k];
+  if (changed('title')) out.title = now.title;
+  if (changed('notes')) out.notes = now.notes;
+
+  // Moving the date moves every chosen event by the same number of days
+  if (changed('date') && was.date && now.date) {
+    const d = new Date(ev.date + 'T00:00:00');
+    d.setDate(d.getDate() + dayNum(now.date) - dayNum(was.date));
+    out.date = fmtDate(d);
+  }
+
+  if (changed('category')) {
+    const already = ev.category === now.category;
+    out.category = now.category;
+    // Already a club? Keep its own name and color unless new ones were given.
+    if (!already || now.club)                             out.club  = now.club;
+    if (!already || now.rawColor !== was.rawColor)        out.color = now.color;
+  } else {
+    if (changed('club'))  out.club  = now.club;
+    if (changed('color')) out.color = now.color;
+  }
+
+  // Start, end and duration belong together, so they change together.
+  const TIMES = ['startTime', 'endTime', 'durationMins'];
+  if (TIMES.some(changed)) {
+    TIMES.forEach(k => { if (changed(k) || !mixed.has(k)) out[k] = now[k]; });
+    // New start, but the end times differ: keep each event's own length
+    if (changed('startTime') && out.startTime && ev.startTime && ev.endTime && mixed.has('endTime') && !changed('endTime')) {
+      const length = minsOf(ev.endTime) - minsOf(ev.startTime);
+      if (length > 0) out.endTime = timeOf(Math.min(minsOf(out.startTime) + length, 23 * 60 + 59));
+    }
+  }
+  return out;
+}
+
+function openEditEvent(id) {
+  const ev = events.find(e => e.id === id);
+  if (!ev) return;
+  editingEventId = id;
+  fillEventForm(ev);
+  document.querySelector('#eventOverlay .modal-header h3').textContent = 'Edit Event';
   const seriesNote = document.getElementById('eventSeriesNote');
-  if (ev.recurringGroupId) {
-    const groupCount = events.filter(e => e.recurringGroupId === ev.recurringGroupId).length;
-    seriesNote.textContent = `This is one event in a repeating series (${groupCount} total). Changes here only apply to this date.`;
+  const groupCount = ev.recurringGroupId ? events.filter(e => e.recurringGroupId === ev.recurringGroupId).length : 0;
+  if (groupCount > 1) {
+    seriesNote.textContent = `This event repeats (${groupCount} in total). When you save, you can choose which ones to change.`;
     seriesNote.classList.remove('hidden');
   } else {
     seriesNote.classList.add('hidden');
   }
+  eventFormMixed = new Set();
+  eventFormStart = readEventForm();
   document.getElementById('eventOverlay').classList.remove('hidden');
   document.getElementById('eventTitle').focus();
 }
+
+// Boxes whose details differ between the chosen events say "Keep as is".
+// Called with an empty set to put the normal form back.
+const MIXED_BOXES = { title: 'eventTitle', club: 'eventClub', startTime: 'eventTime', endTime: 'eventEndTime', notes: 'eventNotes' };
+function showKeepAsIs(mixed) {
+  Object.entries(MIXED_BOXES).forEach(([k, id]) => {
+    // date/time boxes: picker.js hides the real input and shows its own box
+    const group = document.getElementById(id).closest('.form-group');
+    group.querySelectorAll('input:not([type="color"])').forEach(box => {
+      if (box.dataset.hint === undefined) box.dataset.hint = box.placeholder;
+      box.placeholder = mixed.has(k) ? 'Keep as is' : box.dataset.hint;
+    });
+  });
+  [['category', 'eventCategory'], ['durationMins', 'eventDuration']].forEach(([k, id]) => {
+    const sel = document.getElementById(id);
+    sel.querySelector('option[value="keep"]')?.remove();
+    if (!mixed.has(k)) return;
+    sel.insertAdjacentHTML('afterbegin', '<option value="keep">Keep as is</option>');
+    sel.value = 'keep';
+  });
+}
+
+// Several events in one form: a detail they share is filled in, a detail that
+// differs says "Keep as is" and stays that way unless something is typed there.
+function openBulkEdit(ids) {
+  const list = events.filter(e => ids.includes(e.id));
+  if (!list.length) return;
+  if (list.length === 1) { openEditEvent(list[0].id); return; }
+  const norm = e => ({
+    title: e.title, startTime: e.startTime || null, endTime: e.endTime || null, category: e.category,
+    club: e.club || '', color: eventColor(e), durationMins: e.durationMins || null, notes: e.notes || '',
+  });
+  const first = norm(list[0]);
+  eventFormMixed = new Set(Object.keys(first).filter(k => list.some(e => norm(e)[k] !== first[k])));
+  const shared = { ...first, date: list[0].date };
+  eventFormMixed.forEach(k => { shared[k] = k === 'color' ? '#888888' : ''; });
+  bulkEditIds = list.map(e => e.id);
+  fillEventForm(shared);
+  showKeepAsIs(eventFormMixed);
+
+  // Dates stay as they are, so the date box is not shown here
+  document.getElementById('eventDate').closest('.form-group').classList.add('hidden');
+  document.getElementById('eventTitle').required = !eventFormMixed.has('title');
+  document.querySelector('#eventOverlay .modal-header h3').textContent = `Edit ${list.length} events`;
+  document.querySelector('#eventForm .btn-save').textContent = `Save ${list.length} events`;
+  const note = document.getElementById('eventSeriesNote');
+  note.textContent = 'Only what you change here is updated. Dates stay the same.';
+  note.classList.remove('hidden');
+  eventFormStart = readEventForm();
+  document.getElementById('eventOverlay').classList.remove('hidden');
+  document.getElementById('eventTitle').focus();
+}
+
+// ── Select mode: pick several events, then edit or delete them ─
+let selectingEvents = false;
+const selectedEventIds = new Set();
+
+function selectedEvents() { return events.filter(e => selectedEventIds.has(e.id)); }
+function unpickedRepeats() {       // other dates of the repeating events picked so far
+  const groups = new Set(selectedEvents().map(e => e.recurringGroupId).filter(Boolean));
+  return events.filter(e => groups.has(e.recurringGroupId) && !selectedEventIds.has(e.id));
+}
+function startSelectingEvents() {
+  selectingEvents = true;
+  selectedEventIds.clear();
+  renderCalendar();
+  if (selectedDay && !document.getElementById('dayDetail').classList.contains('hidden')) showDayDetail(selectedDay);
+}
+function stopSelectingEvents() {
+  if (!selectingEvents) return;
+  selectingEvents = false;
+  selectedEventIds.clear();
+  renderCalendar();
+  if (selectedDay && !document.getElementById('dayDetail').classList.contains('hidden')) showDayDetail(selectedDay);
+}
+function toggleEventSelected(id) {
+  selectedEventIds.has(id) ? selectedEventIds.delete(id) : selectedEventIds.add(id);
+  refreshEventSelection();
+}
+
+// Paints the current picks onto the calendar, the day pop-up and the bar.
+function refreshEventSelection() {
+  const view = document.getElementById('calendarView');
+  view.classList.toggle('is-selecting', selectingEvents);
+  // On phones the month shows thin color bars, too small to tap: there you
+  // tap the day and pick from the list instead.
+  const tappable = selectingEvents && !(calView === 'monthly' && window.innerWidth <= 768);
+  document.querySelectorAll('#calendarGrid [data-ev-id]').forEach(el => {
+    const on = selectingEvents && selectedEventIds.has(el.dataset.evId);
+    el.classList.toggle('is-picked', on);
+    if (tappable && !el.closest('.other-month')) {
+      el.setAttribute('role', 'checkbox');
+      el.setAttribute('aria-checked', on);
+      el.tabIndex = 0;
+    } else ['role', 'aria-checked', 'tabindex'].forEach(a => el.removeAttribute(a));
+  });
+  document.querySelectorAll('#dayDetailTasks .detail-ev-select').forEach(cb => { cb.checked = selectedEventIds.has(cb.dataset.id); });
+
+  const n = selectedEvents().length;
+  const repeats = selectingEvents ? unpickedRepeats().length : 0;
+  document.getElementById('calSelectBtn').textContent = selectingEvents ? 'Done' : 'Select';
+  document.getElementById('calSelectBar').classList.toggle('hidden', !selectingEvents);
+  document.getElementById('calSelectCount').textContent = n
+    ? `${n} event${n === 1 ? '' : 's'} selected`
+    : window.innerWidth <= 768 ? 'Tap a day, then pick events.' : 'Click the events you want to change.';
+  const rep = document.getElementById('calSelectRepeats');
+  rep.classList.toggle('hidden', !repeats);
+  rep.textContent = `Add ${repeats} repeat${repeats === 1 ? '' : 's'}`;
+  document.getElementById('calSelectEdit').disabled   = !n;
+  document.getElementById('calSelectDelete').disabled = !n;
+}
+
+document.getElementById('calSelectBtn').addEventListener('click', () => selectingEvents ? stopSelectingEvents() : startSelectingEvents());
+document.getElementById('calSelectRepeats').addEventListener('click', () => {
+  unpickedRepeats().forEach(e => selectedEventIds.add(e.id));
+  refreshEventSelection();
+  document.getElementById('calSelectEdit').focus();   // this button just disappeared
+});
+document.getElementById('calSelectEdit').addEventListener('click', () => openBulkEdit(selectedEvents().map(e => e.id)));
+document.getElementById('calSelectDelete').addEventListener('click', async () => {
+  const list = selectedEvents();
+  if (!list.length) return;
+  const names = [...new Set(list.map(e => e.title))];
+  const ok = await tnConfirm({
+    title: list.length === 1 ? `Delete "${list[0].title}"?` : `Delete ${list.length} events?`,
+    message: (list.length === 1 ? '' : names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '') + '. ')
+      + "This can't be undone.",
+    confirmText: 'Delete', danger: true,
+  });
+  if (!ok) return;
+  const gone = new Set(list.map(e => e.id));
+  events = events.filter(e => !gone.has(e.id));
+  saveEvents();
+  stopSelectingEvents();
+});
+// Capture = runs before the day's own click, so picking an event doesn't open the day
+document.getElementById('calendarGrid').addEventListener('click', e => {
+  const el = e.target.closest('[data-ev-id][role="checkbox"]');
+  if (!el) return;
+  e.stopPropagation();
+  toggleEventSelected(el.dataset.evId);
+}, true);
+document.getElementById('calendarGrid').addEventListener('keydown', e => {
+  if (e.key !== ' ' && e.key !== 'Enter') return;
+  const el = e.target.closest('[data-ev-id][role="checkbox"]');
+  if (!el) return;
+  e.preventDefault();
+  toggleEventSelected(el.dataset.evId);
+});
 
 function calNav(dir) {
   if (calView==='monthly') calDate=new Date(calDate.getFullYear(),calDate.getMonth()+dir,1);
@@ -4575,6 +4818,13 @@ function openEvent(prefillDate) {
 }
 function closeEvent() {
   editingEventId = null;
+  bulkEditIds = null;
+  eventFormStart = null;
+  eventFormMixed = new Set();
+  showKeepAsIs(eventFormMixed);
+  document.getElementById('eventDate').closest('.form-group').classList.remove('hidden');
+  document.getElementById('eventTitle').required = true;
+  document.querySelector('#eventForm .btn-save').textContent = 'Save Event';
   document.getElementById('eventOverlay').classList.add('hidden');
   document.querySelector('#eventOverlay .modal-header h3').textContent = 'Add an Event';
   document.getElementById('eventForm').reset();
@@ -4617,25 +4867,27 @@ document.getElementById('eventDuration').addEventListener('change', e => {
   }
 });
 
-document.getElementById('eventForm').addEventListener('submit', e => {
+document.getElementById('eventForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const title     = document.getElementById('eventTitle').value.trim();
-  const date      = document.getElementById('eventDate').value;
-  const startTime = document.getElementById('eventTime').value    || null;
-  const endTime   = document.getElementById('eventEndTime').value || null;
-  const category  = document.getElementById('eventCategory').value;
-  const club      = category === 'club' ? document.getElementById('eventClub').value.trim() : null;
-  const color     = category === 'club' ? document.getElementById('eventClubColor').value : PERSONAL_COLOR;
-  const durSel    = document.getElementById('eventDuration').value;
-  const duration  = durSel === 'custom'
-    ? (((parseInt(document.getElementById('eventDurationHours').value) || 0) * 60 +
-        (parseInt(document.getElementById('eventDurationMins').value)  || 0)) || null)
-    : (parseInt(durSel) || null);
-  const notes     = document.getElementById('eventNotes').value.trim();
-  if (!title || !date) return;
-  if (editingEventId) {
-    const idx = events.findIndex(e => e.id === editingEventId);
-    if (idx !== -1) events[idx] = { ...events[idx], title, date, startTime, endTime, category, club, color, durationMins: duration, notes };
+  const form = readEventForm();
+  const { title, date, startTime, endTime, category, club, color, durationMins: duration, notes } = form;
+  if ((!title && !eventFormMixed.has('title')) || !date) return;
+  if (editingEventId || bulkEditIds) {
+    const was = eventFormStart, mixed = eventFormMixed;
+    if (JSON.stringify(form) === JSON.stringify(was)) { closeEvent(); return; }   // nothing changed
+    let ids = bulkEditIds;
+    if (!ids) {
+      const ev = events.find(x => x.id === editingEventId);
+      if (!ev) { closeEvent(); return; }
+      ids = await askWhichRepeats(ev, {
+        title: 'Which ones should change?',
+        message: `"${ev.title}" repeats. Only what you changed is updated; everything else stays the same.`,
+        kind: 'primary',
+      });
+      if (!ids) return;                       // Cancel = back to the form
+    }
+    const chosen = new Set(ids);
+    events = events.map(x => chosen.has(x.id) ? applyEventEdits(x, was, form, mixed) : x);
   } else {
     const repeatType = document.getElementById('eventRepeat').value;
     const baseEvent  = { title, startTime, endTime, category, club, color, durationMins: duration, notes };
@@ -4664,9 +4916,10 @@ document.getElementById('eventForm').addEventListener('submit', e => {
       events.push({ id: genId(), ...baseEvent, date: d, ...(groupId ? { recurringGroupId: groupId } : {}) });
     });
   }
-  const wasEditing = !!editingEventId;
+  const wasEditing = !!editingEventId, wasBulk = !!bulkEditIds;
   saveEvents();
   closeEvent();
+  if (wasBulk) { stopSelectingEvents(); return; }
   if (activeView === 'calendar') { renderCalendar(); if (wasEditing && selectedDay) showDayDetail(selectedDay); }
   if (activeView === 'plan')     renderPlan();
 });
@@ -5235,6 +5488,7 @@ async function openBoard(boardId) {
   document.getElementById('currentBoardName').classList.remove('hidden');
 
   // Activate Board tab (in case we're returning to board from cal/plan)
+  stopSelectingEvents();
   activeView = 'board';
   document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
   document.getElementById('btnBoard')?.classList.add('active');

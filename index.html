@@ -25,7 +25,7 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing71" />
+  <link rel="stylesheet" href="style.css?v=landing73" />
   <!-- Paper design (default). Customize → Design → "Classic" switches this
        file off to bring back the original look. -->
   <link rel="stylesheet" href="paper.css?v=landing69" id="paperCss" />
@@ -576,7 +576,14 @@
           <button class="toggle-btn active" id="btnMonthly">Monthly</button>
           <button class="toggle-btn" id="btnWeekly">Weekly</button>
         </div>
+        <button class="btn-add-event" id="calSelectBtn">Select</button>
         <button class="btn-add-event" id="openEvent">+ Add Event</button>
+      </div>
+      <div id="calSelectBar" class="cal-select-bar hidden" role="group" aria-label="Selected events">
+        <span id="calSelectCount" role="status" aria-live="polite"></span>
+        <button type="button" class="btn-cancel hidden" id="calSelectRepeats"></button>
+        <button type="button" class="btn-save" id="calSelectEdit">Edit</button>
+        <button type="button" class="btn-danger-soft" id="calSelectDelete">Delete</button>
       </div>
       <div id="calendarGrid" class="calendar-grid"></div>
       <div id="dayDetail" class="day-detail hidden">
@@ -1307,6 +1314,6 @@
   <script src="icons.js?v=landing63" defer></script>
   <script src="picker.js?v=landing62" defer></script>
   <script src="dialogs.js?v=landing62" defer></script>
-  <script type="module" src="app.js?v=landing72"></script>
+  <script type="module" src="app.js?v=landing73"></script>
 </body>
 </html>
