@@ -4700,3 +4700,52 @@ body.plan-dragging, body.plan-dragging * { cursor: grabbing !important; user-sel
 .is-selecting .detail-event-actions { display: none; }
 .is-selecting .detail-check { visibility: hidden; }
 @media not all and (any-pointer: fine) { .cal-select-bar button { min-height: 44px; } }
+
+/* ══════════════════════════════
+   TOP BAR + UNDO / REDO
+══════════════════════════════ */
+.undo-group { display: flex; align-items: center; gap: 2px; margin-left: 8px; }
+.undo-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0; flex: none;
+  background: none; border: none; border-radius: 8px;
+  color: var(--text); cursor: pointer; transition: background 0.15s, opacity 0.15s;
+}
+.undo-btn:hover { background: var(--surface-3); }
+.undo-btn[aria-disabled="true"] { opacity: 0.35; cursor: default; background: none; }
+.undo-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.header-end { display: contents; }
+/* With a board open: where you are on the left, tabs in the middle, buttons on the right */
+@media (min-width: 641px) {
+  .header:has(#leaveBoardBtn:not(.hidden)) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); gap: 16px; }
+  .header:has(#leaveBoardBtn:not(.hidden)) .header-divider,
+  .header:has(#leaveBoardBtn:not(.hidden)) .logo-wordmark-row { display: none; }
+  .header:has(#leaveBoardBtn:not(.hidden)) .header-left { min-width: 0; gap: 12px; }
+  .header:has(#leaveBoardBtn:not(.hidden)) .leave-board-btn { flex: none; }
+  /* Long board names shorten to … instead of pushing the buttons off the screen */
+  /* the little line between "Boards" and the board name */
+  .header:has(#leaveBoardBtn:not(.hidden)) .current-board-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; padding-left: 12px; border-left: 1px solid var(--border); }
+  .header:has(#leaveBoardBtn:not(.hidden)) .view-nav { width: auto; margin: 0; }
+  .header:has(#leaveBoardBtn:not(.hidden)) .header-end { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+  .header:has(#leaveBoardBtn:not(.hidden)) .undo-group,
+  .header:has(#leaveBoardBtn:not(.hidden)) .header-right { margin: 0; }
+  /* Just the cloud when all is well; "Offline" and errors keep their words */
+  .header:has(#leaveBoardBtn:not(.hidden)) .save-status:is([data-state="saved"], [data-state="saving"]) .save-status-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (min-width: 641px) and (max-width: 900px) {
+  .header:has(#leaveBoardBtn:not(.hidden)) { gap: 10px; }
+  .header:has(#leaveBoardBtn:not(.hidden)) .view-nav .view-tab svg { display: none; }
+}
+/* Small screens: just "Offline", so it never covers the board name */
+@media (max-width: 900px) { .save-status-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+@media (max-width: 640px) {
+  .header:has(#leaveBoardBtn:not(.hidden)):has(.save-status:is([data-state="offline"], [data-state="error"])) { grid-template-columns: auto minmax(0, 1fr) auto; }
+}
+/* Phones: Undo to the left of the tabs, Redo to the right */
+@media (max-width: 640px) {
+  .undo-group:not(.hidden) { display: contents; }
+  .undo-btn { grid-row: 2; width: 38px; height: 40px; align-self: center; margin: 4px 0 10px; z-index: 1; }
+  #undoBtn { grid-column: 1; justify-self: start; }
+  #redoBtn { grid-column: 3; justify-self: end; }
+}
+@media (max-width: 379px) { .view-nav .view-tab svg { display: none; } }   /* room for the arrows */

@@ -25,7 +25,7 @@
         || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=landing73" />
+  <link rel="stylesheet" href="style.css?v=landing76" />
   <!-- Paper design (default). Customize → Design → "Classic" switches this
        file off to bring back the original look. -->
   <link rel="stylesheet" href="paper.css?v=landing69" id="paperCss" />
@@ -399,6 +399,15 @@
       </button>
     </nav>
 
+    <!-- Right side: Undo / Redo, save status, profile (on phones this wrapper steps aside) -->
+    <div class="header-end">
+    <!-- Undo / Redo (undo.js + "Undo + Redo" in app.js) -->
+    <div class="undo-group hidden" id="undoGroup" role="group" aria-label="Undo and redo">
+      <button type="button" class="undo-btn" id="undoBtn" aria-label="Undo" aria-disabled="true"><span class="tn-icon" data-icon="undo" data-icon-size="16"></span></button>
+      <button type="button" class="undo-btn" id="redoBtn" aria-label="Redo" aria-disabled="true"><span class="tn-icon" data-icon="redo" data-icon-size="16"></span></button>
+      <span class="sr-only" id="undoStatus" role="status" aria-live="polite"></span>
+    </div>
+
     <div class="header-right">
       <!-- Save status: Saving… / Saved / Offline (filled in by paintSaveStatus in app.js) -->
       <span class="save-status" id="saveStatus" role="status" aria-live="polite"></span>
@@ -451,6 +460,7 @@
           <button class="profile-menu-item sign-out-item" id="ddSignOut"><span class="tn-icon" data-icon="signout"></span> Sign Out</button>
         </div>
       </div>
+    </div>
     </div>
   </header>
 
@@ -1311,9 +1321,9 @@
   <!-- ?v= busts stale browser caches on deploy — bump it (here and on the
        midnight.js import inside app.js) whenever the scripts change. -->
   <script src="landing-demo.js?v=landing62" defer></script>
-  <script src="icons.js?v=landing63" defer></script>
+  <script src="icons.js?v=landing74" defer></script>
   <script src="picker.js?v=landing62" defer></script>
   <script src="dialogs.js?v=landing62" defer></script>
-  <script type="module" src="app.js?v=landing73"></script>
+  <script type="module" src="app.js?v=landing74"></script>
 </body>
 </html>

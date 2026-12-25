@@ -9,8 +9,10 @@ import { getAuth, onAuthStateChanged, signOut, updateProfile,
          EmailAuthProvider, reauthenticateWithCredential,
          updatePassword, reauthenticateWithPopup, deleteUser }   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, getDocFromServer,
-         collection, addDoc, serverTimestamp, getDocs } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+         collection, addDoc, serverTimestamp, getDocs, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, deleteObject, listAll } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
+
+import { UndoHistory } from './undo.js?v=undo1';
 
 // ── Midnight, the pixel-cat on the sign-in screen ─────────
 import { mountMidnight, midnightOn, setMidnightOn, onMidnightChange,
@@ -130,18 +132,23 @@ function userDocRef()  { return doc(db, 'users', currentUser.uid); }
 // Each board lives in its own sub-doc: users/{uid}/boards/{boardId}
 function boardDocRef(id) { return doc(db, 'users', currentUser.uid, 'boards', id || currentBoardId); }
 
-// Board-level saves (only when a board is open)
-function saveTasks()    { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { tasks },    { merge: true }); }
-function saveSubjects() { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { subjects }, { merge: true }); }
-function saveEvents()   { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { events },   { merge: true }); }
-function saveColumns()      { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { columns },      { merge: true }); }
-function saveStickyNotes()  { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { stickyNotes }, { merge: true }); }
-function saveConnections()  { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { connections }, { merge: true }); }
+// Board-level saves (only when a board is open). Undo hears about every one.
+function saveBoardField(field) {
+  if (!currentUser || !currentBoardId) return;
+  noteUndoable(field);
+  cloudSave(boardDocRef(), { [field]: currentBoardValue(field) }, { merge: true });
+}
+function saveTasks() { saveBoardField('tasks'); }
+function saveSubjects() { saveBoardField('subjects'); }
+function saveEvents() { saveBoardField('events'); }
+function saveColumns() { saveBoardField('columns'); }
+function saveStickyNotes() { saveBoardField('stickyNotes'); }
+function saveConnections() { saveBoardField('connections'); }
 
 // User-level saves (always at users/{uid})
 async function saveBoardsMeta() { if (currentUser) await cloudSave(userDocRef(), { boardsMeta }, { merge: true }); }
-function saveCanvasTables() { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { canvasTables }, { merge: true }); }
-function saveCanvasImages()  { if (currentUser && currentBoardId) cloudSave(boardDocRef(), { canvasImages  }, { merge: true }); }
+function saveCanvasTables() { saveBoardField('canvasTables'); }
+function saveCanvasImages() { saveBoardField('canvasImages'); }
 function getSettings()  { return JSON.parse(localStorage.getItem('hw-settings') || 'null') || { ...DEFAULT_SETTINGS, dailyHours: { ...DEFAULT_SETTINGS.dailyHours } }; }
 function saveSettings(s){ localStorage.setItem('hw-settings', JSON.stringify(s)); if (currentUser) cloudSave(userDocRef(), { settings: s }, { merge: true }); }
 
@@ -166,7 +173,7 @@ function paintSaveStatus(justSaved) {
   const el = document.getElementById('saveStatus');
   if (!el) return;
   let state, text;
-  if (!navigator.onLine)      { state = 'offline'; text = 'Offline: will save later'; }
+  if (!navigator.onLine)      { state = 'offline'; text = 'Offline<span class="save-status-more">: will save later</span>'; }
   else if (saveFailed)        { state = 'error';   text = 'Not saved'; }
   else if (savesInFlight > 0) { state = 'saving';  text = 'Saving…'; }
   else                        { state = 'saved';   text = 'Saved'; }
@@ -1409,10 +1416,14 @@ function renderCanvasTables() {
 // Remove a picture's file from Firebase Storage, not just from the board.
 // A download link works as a pointer to the file. If it fails (offline, or
 // the file is already gone) the board still updates; we just log it.
+// Returns true once the file is gone.
 async function deleteStoredImage(url) {
-  if (!url) return;
+  if (!url) return true;
   try { await deleteObject(storageRef(storage, url)); }
-  catch (err) { if (err.code !== 'storage/object-not-found') console.warn('Could not delete picture file:', err); }
+  catch (err) {
+    if (err.code !== 'storage/object-not-found') { console.warn('Could not delete picture file:', err); return false; }
+  }
+  return true;
 }
 
 function renderCanvasImages() {
@@ -1441,8 +1452,7 @@ function renderCanvasImages() {
     el.querySelector('.canvas-image-delete').addEventListener('click', e => {
       e.stopPropagation();
       canvasImages = canvasImages.filter(i => i.id !== img.id);
-      saveCanvasImages();
-      deleteStoredImage(img.url);     // empty the "trash" too, not just the board
+      saveCanvasImages();             // the file itself is erased once Undo can't need it (see sweepPictures)
       el.remove();
     });
 
@@ -5337,6 +5347,7 @@ async function loadUserData() {
   const ref  = doc(db, 'users', currentUser.uid);
   const snap = await getDoc(ref);
   const d = snap.exists() ? snap.data() : {};
+  eraseOldRemovedPictures(d.removedPictures);   // no need to wait for it
   userNotices = d.notices || {};   // one-time notices this account has already dismissed
 
   // Load settings (user-level)
@@ -5502,6 +5513,7 @@ async function openBoard(boardId) {
   populateSubjectDropdown();
   populateColumnDropdowns();
   loadCanvasState();
+  resetUndo(Object.fromEntries(BOARD_FIELDS.map(f => [f, currentBoardValue(f)])));
   renderBoard();
   startBoardSync(boardId);
 }
@@ -5572,6 +5584,7 @@ function applyBoardData(d) {
     const incoming = boardFieldValue(f, d);
     if (JSON.stringify(incoming) !== JSON.stringify(currentBoardValue(f))) {
       setBoardValue(f, incoming);
+      undoHistory.sync(f, incoming);                   // from another device: not ours to undo
       changed.push(f);
     }
   }
@@ -5649,6 +5662,164 @@ document.addEventListener('visibilitychange', async () => {
   } catch (_) { /* offline — the live listener will catch up when we're back online */ }
 });
 
+// ── Undo + Redo ───────────────────────────────────────────
+/* undo.js does the remembering; this part connects it to the page. Every
+   board save goes through saveBoardField(), which reports here. */
+const undoHistory = new UndoHistory(20);
+let undoRunning = false;
+let undoCloseTimer = null;
+
+function noteUndoable(field) {
+  const before = undoHistory.base.canvasImages || [];
+  if (!undoHistory.record(field, currentBoardValue(field))) return;
+  // Saves made in the same moment (deleting a column saves 3 lists) are one change
+  clearTimeout(undoCloseTimer);
+  undoCloseTimer = setTimeout(() => undoHistory.close(), 0);
+  if (field === 'canvasImages') trackPictures(before, canvasImages);
+  sweepPictures();
+  paintUndoButtons();
+}
+function resetUndo(state) {
+  undoHistory.reset(state);
+  sweepPictures();
+  paintUndoButtons();
+}
+
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+function paintUndoButtons() {
+  document.getElementById('undoGroup').classList.toggle('hidden', !currentBoardId);
+  [['undoBtn', 'Undo', undoHistory.canUndo, isMac ? '⌘Z' : 'Ctrl+Z'],
+   ['redoBtn', 'Redo', undoHistory.canRedo, isMac ? '⇧⌘Z' : 'Ctrl+Y']].forEach(([id, name, on, keys]) => {
+    const btn = document.getElementById(id);
+    btn.setAttribute('aria-disabled', !on);      // not "disabled": that would drop the keyboard focus
+    btn.title = on ? `${name} (${keys})` : `Nothing to ${name.toLowerCase()}`;
+  });
+}
+
+const TYPING_BOX = 'textarea, select, [contenteditable="true"], input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="button"])';
+
+async function runUndo(way) {                    // way = 'undo' or 'redo'
+  if (undoRunning || !currentUser || !currentBoardId || pointerHeld || touchItemDragging) return;
+  undoRunning = true;
+  try {
+    // Finish typing first, so what was just typed is saved (and is what gets undone)
+    const a = document.activeElement;
+    if (a && a.matches(TYPING_BOX)) { a.blur(); await new Promise(r => setTimeout(r, 40)); }
+    if (!currentBoardId) return;
+    flushPendingSync();
+    sweepPictures();
+    if (way === 'undo' ? !undoHistory.canUndo : !undoHistory.canRedo) return;
+    const picturesBefore = undoHistory.base.canvasImages || [];
+    const result = undoHistory[way]();
+    if (!result) {
+      paintUndoButtons();
+      await tnAlert({ title: `Can't ${way} that`, message: 'It was changed again on another device, so TaskNest kept the newer version.' });
+      return;
+    }
+    Object.entries(result.lists).forEach(([f, list]) => setBoardValue(f, list));
+    cloudSave(boardDocRef(), result.lists, { merge: true });
+    if (result.lists.canvasImages) trackPictures(picturesBefore, result.lists.canvasImages);
+    sweepPictures();
+    showUndone(result);
+    paintUndoButtons();
+    document.getElementById('undoStatus').textContent = '';
+    setTimeout(() => { document.getElementById('undoStatus').textContent = way === 'undo' ? 'Undone' : 'Redone'; }, 50);
+  } finally { undoRunning = false; }
+}
+
+// Redraws everything, on a tab where the change can be seen.
+function showUndone({ lists, diff }) {
+  checkAnimUntil = 0;
+  setSelection(null);
+  selectedConnectionId = null;
+  if (lists.subjects) populateSubjectDropdown();
+  if (lists.columns)  populateColumnDropdowns();
+
+  // Events live on the Calendar and Plan. Tasks with a date show everywhere
+  // (unless they were only dragged around). The rest is only on the Board.
+  const touched  = d => [...d.gone, ...d.came].map(x => x.item);
+  const onlyMove = c => c.leaves.every(l => ['floated', 'floatX', 'floatY'].includes(l.path[0]));
+  const datedTask = !!diff.tasks && (touched(diff.tasks).some(t => t.due) || diff.tasks.changed.some(c =>
+    !onlyMove(c) && (c.leaves.some(l => l.path[0] === 'due') || lists.tasks.find(t => t.id === c.id)?.due)));
+  let view = activeView;
+  if (activeView === 'board') { if (diff.events && Object.keys(diff).length === 1) view = 'calendar'; }
+  else if (!diff.events && !datedTask) view = 'board';
+
+  if (view === 'calendar' && diff.events) {      // turn to the month or week the event is in
+    const ids   = diff.events.changed.map(c => c.id);
+    const dates = [...touched(diff.events), ...lists.events.filter(e => ids.includes(e.id))].map(e => e.date).filter(Boolean).sort();
+    const visible = d => calView === 'monthly'
+      ? d.slice(0, 7) === fmtDate(calDate).slice(0, 7)
+      : fmtDate(weekStart(new Date(d + 'T00:00:00'))) === fmtDate(weekStart(calDate));
+    if (dates.length && !dates.some(visible)) calDate = new Date(dates[0] + 'T00:00:00');
+  }
+  if (view !== activeView) { if (view === 'calendar') renderBoard(); showView(view); return; }
+  renderBoard();
+  if (activeView === 'calendar') {
+    renderCalendar();
+    if (selectedDay && !document.getElementById('dayDetail').classList.contains('hidden')) showDayDetail(selectedDay);
+  }
+  if (activeView === 'plan') renderPlan();
+}
+
+document.getElementById('undoBtn').addEventListener('click', () => runUndo('undo'));
+document.getElementById('redoBtn').addEventListener('click', () => runUndo('redo'));
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented || !currentBoardId) return;
+  const key = e.key.toLowerCase();
+  const way = key === 'z' ? (e.shiftKey ? 'redo' : 'undo') : key === 'y' && !e.shiftKey ? 'redo' : null;
+  if (!way) return;
+  if (document.activeElement?.matches(TYPING_BOX)) return;      // the browser undoes the typing itself
+  if (document.querySelector('.modal-overlay:not(.hidden), .tn-dialog-overlay, .tn-pop')) return;
+  e.preventDefault();
+  runUndo(way);
+});
+
+/* Removed pictures. The picture leaves the board right away, but its file has
+   to stay while Undo or Redo could still bring it back. Files that are waiting
+   are also listed on the account, so if the tab is closed early the next
+   sign-in (on any device) erases them once they are a day old. */
+const removedPictures = new Map();               // url → { url, boardId, at }
+const HOUR = 60 * 60 * 1000;
+
+function listRemovedPicture(change, entry) {
+  if (!currentUser || accountDeleting) return;
+  setDoc(userDocRef(), { removedPictures: change(entry) }, { merge: true }).catch(err => console.warn('Picture list not saved:', err));
+}
+function trackPictures(before, after) {
+  const now = new Set(after.map(i => i.url)), was = new Set(before.map(i => i.url));
+  before.filter(i => i.url && !now.has(i.url) && !removedPictures.has(i.url)).forEach(i => {
+    const entry = { url: i.url, boardId: currentBoardId, at: Date.now() };
+    removedPictures.set(i.url, entry);
+    listRemovedPicture(arrayUnion, entry);
+  });
+  after.filter(i => !was.has(i.url) && removedPictures.has(i.url)).forEach(i => {      // it's back
+    listRemovedPicture(arrayRemove, removedPictures.get(i.url));
+    removedPictures.delete(i.url);
+  });
+}
+function sweepPictures() {
+  if (!currentUser || accountDeleting || !removedPictures.size) return;
+  // Another device may erase the file after 24 hours, so stop offering it before that
+  removedPictures.forEach(p => { if (Date.now() - p.at > 23 * HOUR) undoHistory.forgetPicture(p.url); });
+  const needed = undoHistory.pictureUrls();
+  removedPictures.forEach(async p => {
+    if (needed.has(p.url)) return;
+    removedPictures.delete(p.url);
+    if (await deleteStoredImage(p.url)) listRemovedPicture(arrayRemove, p);
+  });
+}
+async function eraseOldRemovedPictures(list) {
+  for (const p of Array.isArray(list) ? list : []) {
+    if (!p?.url || Date.now() - p.at < 24 * HOUR) continue;
+    try {
+      const snap = await getDoc(boardDocRef(p.boardId));        // never erase one that's on the board
+      const used = snap.exists() && (snap.data().canvasImages || []).some(i => i.url === p.url);
+      if (used || await deleteStoredImage(p.url)) listRemovedPicture(arrayRemove, p);
+    } catch (err) { console.warn('Could not tidy a removed picture:', err); }
+  }
+}
+
 // ── "A new version is ready" note ─────────────────────────
 /* index.html loads app.js?v=landingNN, and we bump that tag on every release.
    So: fetch a fresh copy of index.html and compare its tag with the one this
@@ -5686,6 +5857,7 @@ function leaveBoard() {
 
   stopBoardSync();
   currentBoardId = null;
+  resetUndo({});
 
   // Reset board-level state
   columns  = DEFAULT_COLUMNS.map(c => ({ ...c }));
@@ -6624,6 +6796,8 @@ onAuthStateChanged(auth, async user => {
     stopUserSync();
     currentUser = null;
     currentBoardId = null;
+    removedPictures.clear();            // still on the account's list; erased after the next sign-in
+    resetUndo({});
     boardsMeta = [];
     appSetupDone = false;
     mainApp.classList.add('hidden');

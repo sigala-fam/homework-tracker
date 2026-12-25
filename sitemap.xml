@@ -2,10 +2,10 @@
 <!-- The public pages of TaskNest, listed for search engines -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://homework-tracker-ashy.vercel.app/</loc><lastmod>2026-10-12</lastmod></url>
-  <url><loc>https://homework-tracker-ashy.vercel.app/privacy.html</loc><lastmod>2026-10-12</lastmod></url>
+  <url><loc>https://homework-tracker-ashy.vercel.app/privacy.html</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://homework-tracker-ashy.vercel.app/terms.html</loc><lastmod>2026-10-12</lastmod></url>
   <url><loc>https://homework-tracker-ashy.vercel.app/cookies.html</loc><lastmod>2026-10-12</lastmod></url>
   <url><loc>https://homework-tracker-ashy.vercel.app/contact.html</loc><lastmod>2026-10-12</lastmod></url>
   <url><loc>https://homework-tracker-ashy.vercel.app/updates.html</loc><lastmod>2026-12-25</lastmod></url>
-  <url><loc>https://homework-tracker-ashy.vercel.app/faq.html</loc><lastmod>2026-12-13</lastmod></url>
+  <url><loc>https://homework-tracker-ashy.vercel.app/faq.html</loc><lastmod>2026-12-25</lastmod></url>
 </urlset>

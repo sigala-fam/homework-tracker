@@ -15,6 +15,7 @@ A homework and study planner that runs in your web browser. It organizes assignm
 - **Smart priority score** — automatically scores every task based on how soon it's due, how hard it is, and how much study time you have left
 - **Subtask checklists** — break big assignments into smaller steps
 - **Events** — add your own clubs (with their own colors) and personal events alongside homework, including ones that repeat every week. Change one date, that date and the later ones, or the whole series, or select several events and edit them together
+- **Undo and Redo** — arrows at the top (or Ctrl+Z / Ctrl+Y, Cmd+Z / Shift+Cmd+Z on a Mac) for your last 20 changes on a board. Newer changes from another device are kept. The logic lives in `undo.js`
 - **Two designs** — the calm, slim **Paper** look (default) or the original **Classic** look. Switch anytime in Customize → Design
 - **Customize** — change the background, font (Serif fancy titles is the default), and flat or tinted columns
 - **Light and dark mode** — light mode is a soft warm-gray canvas with a faint dot grid, light columns and white cards (Milanote-style); dark mode has the same dots. The dots move and zoom with the board
@@ -35,7 +36,7 @@ A homework and study planner that runs in your web browser. It organizes assignm
 
 ## 🎉 What's New
 
-TaskNest is on **version 2.17**. See the full update history on the [What's New page](https://homework-tracker-ashy.vercel.app/updates.html) (the file is `updates.html`).
+TaskNest is on **version 2.18**. See the full update history on the [What's New page](https://homework-tracker-ashy.vercel.app/updates.html) (the file is `updates.html`).
 
 Version numbers work like this:
 - **Small update** → add .1 (2.3 → 2.4)
